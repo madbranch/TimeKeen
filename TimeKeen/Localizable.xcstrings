@@ -576,6 +576,16 @@
         }
       }
     },
+    "No time provided for clock in." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune heure fournis."
+          }
+        }
+      }
+    },
     "Notes" : {
       "localizations" : {
         "fr" : {

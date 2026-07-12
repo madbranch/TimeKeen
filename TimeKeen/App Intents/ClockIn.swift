@@ -30,12 +30,17 @@ struct ClockIn: AppIntent, WidgetConfigurationIntent {
             }
         }
         
+        guard let actualWhen else {
+            return .result(dialog: "No time provided for clock in.")
+        }
+        
         let service = TimeClockActionService(
             reloadWidgets: {
                 WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
             }
         )
-        switch service.clockIn(at: actualWhen!) {
+        
+        switch service.clockIn(at: actualWhen) {
         case let .success(mutation):
             return Calendar.current.isDate(mutation.effectiveDate, inSameDayAs: dateProvider.now)
             ? .result(dialog: "Clocking in at \(Formatting.startEndFormatter.string(from: mutation.effectiveDate))")
