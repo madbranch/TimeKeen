@@ -18,11 +18,11 @@ STATUS_BAR_ARGS=(
 )
 
 PREFERRED_DEVICES=(
-  "iPhone 16e"
+  "iPhone 17"
 )
 
 FRAMEIT_SUPPORTED_DEVICES=(
-  "iPhone 16e"
+  "iPhone 17"
 )
 
 fastlane_cmd() {
