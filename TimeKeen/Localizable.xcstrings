@@ -153,17 +153,6 @@
         }
       }
     },
-    "At %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À %@"
-          }
-        }
-      }
-    },
     "Biweekly" : {
       "localizations" : {
         "fr" : {
