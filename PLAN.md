@@ -15,9 +15,10 @@ Resume any **In progress** task first. Otherwise, take the first unchecked task 
 - **Clock In and Clock Out are the only actions for tracking time.** Clock out for an interruption and back in when work resumes. Remove break controls and preserve previously recorded hours.
 - **The day can have many sessions.** Show the accumulated time for today and the week. Keep the current session visible without making it the only measure of progress.
 - **Keep rounding configurable.** The usual workflow uses the nearest 15 minutes. If the start and end round to the same time, count one full interval.
-- **Make late taps easy to correct.** People often remember to clock in or out after the fact. Let them adjust the recorded time directly on the phone’s clock screen without a deadline. Keep older sessions editable in the timesheet.
-- **The Watch should work with the phone put away.** Prioritize fast clocking on the wrist. Current status and weekly hours come second.
-- **Use a Home Screen widget for quick checks.** Leave Live Activities out. The user chooses when to look at work time.
+- **Use the iPhone to manage sessions and review the week.** Let people correct a late tap directly on the phone’s clock screen without a deadline. Keep older sessions editable in the timesheet.
+- **Make the Watch a primary way to clock in and out.** A full session should be possible with the phone put away or out of reach. Keep one prominent action visible alongside the current status. Daily and weekly progress come second.
+- **Use the circular complication for quick access and status.** Tap the logo to open the clock. A ring around the logo indicates an active session.
+- **Use the iPhone Home Screen widget to check progress at a glance.** Leave Live Activities out. The user chooses when to look at work time.
 - **Keep timesheet entry manual.** Fit the weekly summary to that task. Leave Jira integration, payroll calculations and paycheque verification out of scope.
 
 ## Tasks
@@ -35,28 +36,35 @@ One-tap clocking is still under evaluation during everyday use.
 
 ### 2. Clock in and out from Apple Watch
 
-- [x] Sync both actions in both directions. Start on either device, stop on the other and verify one saved session with matching times.
-- [x] Add a small circular Time Keen complication to the Modular watch face. Tap it to open the clock and highlight the icon while clocked in.
-- [ ] Save actions when the phone is unreachable. Test reconnection, retries and conflicting taps without silently dropping or duplicating work.
-- [ ] Give the Watch one prominent action with haptic feedback and clear clock status. Verify a full session on a paired Watch without taking out the phone.
+- [x] Sync both actions while the Watch and iPhone are connected. Start on either device, stop on the other and verify one saved session with matching times.
+- [x] Show one prominent Clock In or Clock Out button on the Watch. Show the start time and elapsed time during a session.
+- [x] Show the Time Keen icon in the Watch app list and add a small circular complication to the Modular face. Draw a ring while clocked in and open the clock when tapped.
+- [ ] Give haptic and visual confirmation when Clock In or Clock Out succeeds. Verify both actions on a physical Watch and make sure a failed tap never signals success.
+- [ ] Start and finish a session from Modular with the paired iPhone locked and nearby. Verify the ring appears and clears, the iPhone saves one matching session, and changes made on the iPhone reach the face while the Watch app is in the background.
+- [ ] Clock in and out while the iPhone is unreachable. Keep the original tap times across Watch app restarts, show what is waiting to sync and send the actions automatically on reconnection. Verify the saved session uses the configured rounding.
+- [ ] Test retries, delayed messages and conflicting taps on both devices. Verify a lost reply cannot duplicate a session and a delayed clock-out cannot end a newer session. Surface unresolved conflicts without silently dropping work.
 
 ### 3. Show the working week
 
 - [ ] Add a configurable weekly target independent of pay periods. Test a 40-hour week, a week boundary and hours over target.
 - [ ] Show today’s total, weekly progress and hours remaining or over target, including a running session. Make the first launch useful before any time is recorded.
 - [ ] Show daily totals for manual timesheet entry in hours and minutes and decimal hours. Verify that the days add up to the week.
-- [ ] Show weekly progress on the Watch and in the Home Screen widget. Verify both reflect a session completed on either device.
+- [ ] Show today’s total and weekly progress in the Watch app. Keep the clock action reachable without scrolling. Verify totals after a session completed on either device.
+- [ ] Show weekly progress in the iPhone Home Screen widget. Verify it reflects sessions completed on either device and corrections made on the phone.
 
 ### 4. Adapt and test the interface
 
 - [ ] Check the current Xcode build warnings and run the [TimeKeen test plan](TimeKeen.xctestplan). Resolve regressions on the supported iOS and watchOS versions.
 - [ ] Adapt the layout for compact iPhones and iPhone Duo. Use extra width for the timesheet alongside the clock. Verify folding, unfolding and resizing preserve the active session and edits.
-- [ ] Test the main workflow in English and French with large text and VoiceOver. Check that the primary action stays easy to reach.
+- [ ] Test the main workflow on iPhone and Apple Watch in English and French with large text and VoiceOver. Check that the primary action stays easy to reach on smaller Watch displays.
+- [ ] On a physical Watch, check the app icon and Modular complication after installation and upgrade. With the Watch app closed, clock in and out on the iPhone and verify the ring updates without reopening the Watch app.
+- [ ] Test with the iPhone locked, out of reach and reconnected. Restart each device with work waiting to sync. Verify both clocks agree and each session is saved once.
+- [ ] Compare Watch battery use over a full working day with a typical day on the same watch face. Include a running session, interruptions and background updates.
 
 ### 5. Prepare for App Review
 
-- [ ] Update the [website](docs/index.html), store copy and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation.
-- [ ] Record a short walkthrough and write reproducible review notes for Guideline 4.3. Show what the submitted build does for flexible schedules, including the phone-only path.
+- [ ] Update the [website](docs/index.html), store copy and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation. Include Watch screenshots of the clock and the Modular complication.
+- [ ] Record a short walkthrough and write reproducible review notes for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow.
 - [ ] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries.
 - [ ] Resubmit the existing app and record the review outcome here.
 
