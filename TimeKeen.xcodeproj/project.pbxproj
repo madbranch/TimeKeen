@@ -31,6 +31,7 @@
 		6631C4912C7A7D0A0082D770 /* ColorPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6631C4902C7A7D0A0082D770 /* ColorPalette.swift */; };
 		6631C4942C7B50A70082D770 /* ClockIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6631C4932C7B50A70082D770 /* ClockIn.swift */; };
 		6631C4962C7D385D0082D770 /* TimeKeenShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6631C4952C7D385D0082D770 /* TimeKeenShortcuts.swift */; };
+		6631C49A2C7ECC3B0082D770 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6631C4992C7ECC3B0082D770 /* AppShortcuts.xcstrings */; };
 		6631C4982C7ECC3B0082D770 /* ClockOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6631C4972C7ECC3B0082D770 /* ClockOut.swift */; };
 		77A100000000000000000101 /* TimeKeenWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000201 /* TimeKeenWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		77A100000000000000000102 /* TimeKeenWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000202 /* TimeKeenWatchApp.swift */; };
@@ -229,6 +230,7 @@
 		6631C4902C7A7D0A0082D770 /* ColorPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPalette.swift; sourceTree = "<group>"; };
 		6631C4932C7B50A70082D770 /* ClockIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockIn.swift; sourceTree = "<group>"; };
 		6631C4952C7D385D0082D770 /* TimeKeenShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeKeenShortcuts.swift; sourceTree = "<group>"; };
+		6631C4992C7ECC3B0082D770 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		6631C4972C7ECC3B0082D770 /* ClockOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockOut.swift; sourceTree = "<group>"; };
 		77A100000000000000000201 /* TimeKeenWatch.app */ = {isa = PBXFileReference; explicitFileType = "wrapper.application"; includeInIndex = 0; path = TimeKeenWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		77A100000000000000000202 /* TimeKeenWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeKeenWatchApp.swift; sourceTree = "<group>"; };
@@ -420,6 +422,7 @@
 				6631C4932C7B50A70082D770 /* ClockIn.swift */,
 				6631C4972C7ECC3B0082D770 /* ClockOut.swift */,
 				6631C4952C7D385D0082D770 /* TimeKeenShortcuts.swift */,
+				6631C4992C7ECC3B0082D770 /* AppShortcuts.xcstrings */,
 			);
 			path = "App Intents";
 			sourceTree = "<group>";
@@ -774,6 +777,7 @@
 				6693596F29606A3A00DEDD35 /* Assets.xcassets in Resources */,
 				66B1D8122C60D0460015BD48 /* PrivacyInfo.xcprivacy in Resources */,
 				66411CFB2C5134490050FDFB /* Localizable.xcstrings in Resources */,
+				6631C49A2C7ECC3B0082D770 /* AppShortcuts.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

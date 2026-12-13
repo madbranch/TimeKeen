@@ -19,6 +19,9 @@ struct TimeKeenApp: App {
     init() {
 #if DEBUG
         if CommandLine.arguments.contains("enable-testing") {
+            if !CommandLine.arguments.contains("keep-siri-tip-preference") {
+                UserDefaults.standard.removeObject(forKey: CurrentTimeEntryView.showSiriTipKey)
+            }
             if let userDefaults = SharedData.userDefaults  {
                 SharedData.Keys.allCases.forEach { userDefaults.removeObject(forKey: $0.rawValue)}
             }

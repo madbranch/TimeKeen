@@ -2,6 +2,30 @@ import XCTest
 
 @MainActor
 final class TimeKeenUITests: XCTestCase {
+    func testSiriTipFollowsClockAndStaysDismissedAfterRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["enable-testing"]
+        app.launch()
+        let phrase = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Time Keen")).firstMatch
+        XCTAssertTrue(phrase.waitForExistence(timeout: 5))
+        let clockInPhrase = phrase.label
+        app.buttons["ClockInButton"].tap()
+        XCTAssertTrue(app.buttons["ClockOutButton"].isHittable)
+        XCTAssertTrue(phrase.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(phrase.label, clockInPhrase)
+        app.buttons["xmark"].tap()
+        XCTAssertTrue(phrase.waitForNonExistence(timeout: 5))
+        app.buttons["ClockOutButton"].tap()
+        XCTAssertTrue(app.buttons["ClockInButton"].isHittable)
+        XCTAssertFalse(phrase.exists)
+        app.terminate()
+        app.launchArguments.append("keep-siri-tip-preference")
+        app.launch()
+        XCTAssertTrue(app.buttons["ClockInButton"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["xmark"].exists)
+    }
+
     func testClockAndTimesheetAtLargestTextSize() {
         continueAfterFailure = false
         for (language, locale) in [("en", "en_US"), ("fr", "fr_CA")] {

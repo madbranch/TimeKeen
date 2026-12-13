@@ -1,0 +1,64 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Clock me in with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Clock me in with ${applicationName}",
+              "Start work with ${applicationName}",
+              "Clock in with ${applicationName}",
+              "Start working in ${applicationName}",
+              "Clock in in ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Commence ma session avec ${applicationName}",
+              "Je commence à travailler avec ${applicationName}",
+              "Je commence ma journée avec ${applicationName}",
+              "Commence à travailler dans ${applicationName}",
+              "Démarre ma session dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Finish work with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Finish work with ${applicationName}",
+              "Clock me out with ${applicationName}",
+              "Clock out with ${applicationName}",
+              "Stop working in ${applicationName}",
+              "Clock out in ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Termine ma session avec ${applicationName}",
+              "J’ai fini de travailler avec ${applicationName}",
+              "Je termine ma journée avec ${applicationName}",
+              "Arrête de travailler dans ${applicationName}",
+              "Termine ma session dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

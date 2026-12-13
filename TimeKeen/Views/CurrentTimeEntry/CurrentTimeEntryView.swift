@@ -1,10 +1,14 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 
 struct CurrentTimeEntryView: View {
+    static let showSiriTipKey = "ShowClockSiriTip"
+
     @Environment(TimeClockManager.self) private var clock
     @Environment(\.dateProvider) private var dateProvider
     @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults) private var notes = ""
+    @AppStorage(showSiriTipKey) private var showSiriTip = true
     let now: Date
     let workWeek: Calendar
     let navigate: () -> Void
@@ -24,6 +28,13 @@ struct CurrentTimeEntryView: View {
                         Spacer(minLength: spacing)
                         sessionDetails
                         Spacer(minLength: spacing)
+                        if showSiriTip {
+                            if clock.snapshot.canClockIn {
+                                SiriTipView(intent: ClockIn(), isVisible: $showSiriTip)
+                            } else if clock.snapshot.canClockOut {
+                                SiriTipView(intent: ClockOut(), isVisible: $showSiriTip)
+                            }
+                        }
                     }
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
