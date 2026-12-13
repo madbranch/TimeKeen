@@ -13,3 +13,9 @@ extension TimeEntry {
         return interval - onBreak
     }
 }
+
+extension Array where Element == TimeEntry {
+    var totalOnTheClock: TimeInterval {
+        reduce(.zero) { $0 + $1.onTheClock }
+    }
+}

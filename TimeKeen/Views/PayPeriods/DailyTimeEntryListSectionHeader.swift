@@ -13,7 +13,7 @@ struct DailyTimeEntryListSectionHeader: View {
                 Text(timeEntries[0].start.formatted(date: .complete, time: .omitted))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(Formatting.timeIntervalFormatter.string(from: (timeEntries.reduce(TimeInterval.zero) { $0 + $1.onTheClock }) + extraDuration) ?? "")
+            Text(Formatting.timeIntervalFormatter.string(from: timeEntries.totalOnTheClock + extraDuration) ?? "")
         }
     }
 }

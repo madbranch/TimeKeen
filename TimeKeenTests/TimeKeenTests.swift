@@ -65,6 +65,29 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertFalse(result.snapshot.canClockOut)
     }
 
+    func testTwoSessionsOnTheSameDayTotalEightHours() throws {
+        var entries = [TimeEntry]()
+        let service = makeService { entries.append($0) }
+
+        _ = try service.clockIn(at: makeDate(hour: 8, minute: 0)).get()
+        _ = try service.clockOut(at: makeDate(hour: 12, minute: 0)).get()
+        _ = try service.clockIn(at: makeDate(hour: 13, minute: 0)).get()
+        _ = try service.clockOut(at: makeDate(hour: 17, minute: 0)).get()
+
+        let days = entries.groupByDay()
+        XCTAssertEqual(days.count, 1)
+        let day = try XCTUnwrap(days.first)
+        XCTAssertEqual(day.entries.count, 2)
+        XCTAssertEqual(day.entries.totalOnTheClock, 8 * 3_600)
+    }
+
+    func testLegacyEntryWithOneHourLunchBreakTotalsEightHours() {
+        let entry = TimeEntry(from: makeDate(hour: 8, minute: 0), to: makeDate(hour: 17, minute: 0))
+        entry.breaks.append(BreakEntry(start: makeDate(hour: 12, minute: 0), end: makeDate(hour: 13, minute: 0)))
+
+        XCTAssertEqual([entry].totalOnTheClock, 8 * 3_600)
+    }
+
     func testClockOutFailsWhenNotWorking() {
         userDefaults.clockInState = .clockedOut
         let service = makeService()
