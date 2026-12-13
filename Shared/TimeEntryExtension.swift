@@ -9,6 +9,15 @@ extension TimeEntry {
         return breaks.reduce(TimeInterval()) { $0 + $1.interval }
     }
     
+    // Edits must keep any legacy deductions inside the recorded interval.
+    var latestStart: Date {
+        breaks.map(\.start).min() ?? end
+    }
+
+    var earliestEnd: Date {
+        breaks.map(\.end).max() ?? start
+    }
+
     var onTheClock: TimeInterval {
         return interval - onBreak
     }

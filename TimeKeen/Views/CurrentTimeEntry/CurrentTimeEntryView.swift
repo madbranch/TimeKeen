@@ -1,6 +1,6 @@
+import Combine
 import SwiftUI
 import SwiftData
-import WidgetKit
 
 struct CurrentTimeEntryView: View {
     var quickActionProvider: QuickActionProvider
@@ -12,9 +12,7 @@ struct CurrentTimeEntryView: View {
     @State private var payPeriod: ClosedRange<Date> = Date.now...Date.now
     @State private var isClockingIn = false
     @State private var isClockingOut = false
-    @State private var isStartingBreak = false
-    @State private var isEndingBreak = false
-    
+
     @AppStorage(SharedData.Keys.payPeriodSchedule.rawValue, store: SharedData.userDefaults) var payPeriodSchedule = PayPeriodSchedule.Weekly
     @AppStorage(SharedData.Keys.endOfLastPayPeriod.rawValue, store: SharedData.userDefaults) var endOfLastPayPeriod = Calendar.current.date(from: DateComponents(year: 2024, month: 07, day: 21))!
     @FocusState private var isEditingNotes: Bool
@@ -45,56 +43,29 @@ struct CurrentTimeEntryView: View {
                 .buttonStyle(TimeClockButton())
                 .padding(CurrentTimeEntryView.bigButtonPadding)
                 .accessibilityIdentifier("ClockInButton")
-            case .clockedInWorking, .clockedInTakingABreak:
+            case .clockedInWorking:
                 Text(Formatting.timeIntervalFormatter.string(from: max(timeClockManager.clockInDuration, TimeInterval())) ?? "")
                     .contentTransition(.numericText(value: timeClockManager.clockInDuration))
-                    .foregroundStyle((timeClockManager.clockInState == .clockedInTakingABreak || timeClockManager.clockInDuration < 0) ? .secondary : .primary)
+                    .foregroundStyle(timeClockManager.clockInDuration < 0 ? .secondary : .primary)
                     .font(.system(size: 1000, design: .rounded))
                     .minimumScaleFactor(0.005)
                     .lineLimit(1)
                     .frame(maxHeight: 300)
                     .accessibilityIdentifier("ClockInDurationText")
-                if timeClockManager.clockInState == .clockedInTakingABreak {
-                    Text("Started Break at \(Formatting.startEndFormatter.string(from: timeClockManager.breakStart))")
-                }
                 Text(timeClockManager.sinceClockIn < 0 ? "Clocking in at \(Formatting.startEndFormatter.string(from: timeClockManager.clockInDate))..." : "Clocked in at \(Formatting.startEndFormatter.string(from: timeClockManager.clockInDate))")
-                    .foregroundStyle(timeClockManager.clockInState == .clockedInTakingABreak ? .secondary : .primary)
                     .padding()
-                HStack {
-                    if timeClockManager.clockInState == .clockedInWorking {
-                        Button {
-                            isStartingBreak = timeClockManager.startTakingBreak()
-                        } label: {
-                            Image(systemName: "pause.fill")
-                                .padding()
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                        .accessibilityIdentifier("StartBreakButton")
-                        .buttonStyle(TimeClockButton())
+                Button {
+                    isClockingOut = timeClockManager.startClockingOut()
+                } label: {
+                    Text("Clock Out...")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .padding()
-                        Button {
-                            isClockingOut = timeClockManager.startClockingOut()
-                        } label: {
-                            Image(systemName: "stop.fill")
-                                .padding()
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                        .accessibilityIdentifier("ClockOutButton")
-                        .buttonStyle(TimeClockButton())
-                        .padding()
-                    } else if timeClockManager.clockInState == .clockedInTakingABreak {
-                        Button {
-                            isEndingBreak = timeClockManager.startEndingBreak()
-                        } label: {
-                            Image(systemName: "play.fill")
-                                .padding()
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                        .accessibilityIdentifier("EndBreakButton")
-                        .buttonStyle(TimeClockButton())
-                        .padding(CurrentTimeEntryView.bigButtonPadding)
-                    }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .buttonStyle(TimeClockButton())
+                .padding()
+                .accessibilityIdentifier("ClockOutButton")
                 TextField("Notes", text: $timeClockManager.notes)
                     .padding()
                     .textFieldStyle(.roundedBorder)
@@ -105,6 +76,8 @@ struct CurrentTimeEntryView: View {
                             isOntheClockTimeVisible = !newValue
                         }
                     }
+            case .clockedInTakingABreak:
+                Text(TimeClockActionError.unavailable.localizedDescription)
             }
             if isOntheClockTimeVisible {
                 TimeSheetOnTheClockView(payPeriod: payPeriod, clockInDuration: timeClockManager.clockInDuration)
@@ -121,7 +94,8 @@ struct CurrentTimeEntryView: View {
         .sensoryFeedback(trigger: timeClockManager.clockInState) { old, new in
             return switch new {
             case .clockedOut: .success
-            case .clockedInWorking, .clockedInTakingABreak: old == .clockedOut ? .impact : nil
+            case .clockedInWorking: old == .clockedOut ? .impact : nil
+            case .clockedInTakingABreak: nil
             }
         }
         .onAppear {
@@ -178,52 +152,6 @@ struct CurrentTimeEntryView: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Cancel", role: .cancel) {
                                 isClockingOut = false
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium])
-        }
-        .sheet(isPresented: $isStartingBreak) { [minBreakStart = timeClockManager.minBreakStart, minuteInterval = timeClockManager.minuteInterval] in
-            NavigationStack {
-                IntervalDatePicker(selection: $timeClockManager.breakStart, minuteInterval: minuteInterval, in: minBreakStart..., displayedComponents: [.date, .hourAndMinute], style: .wheels)
-                    .accessibilityIdentifier("StartBreakDatePicker")
-                    .navigationTitle("Take a Break")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Pause") {
-                                timeClockManager.startBreak(at: timeClockManager.breakStart)
-                                isStartingBreak = false
-                            }
-                            .accessibilityIdentifier("StartBreakStartButton")
-                        }
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel", role: .cancel) {
-                                isStartingBreak = false
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium])
-        }
-        .sheet(isPresented: $isEndingBreak) { [minBreakEndDate = timeClockManager.minBreakEndDate, minuteInterval = timeClockManager.minuteInterval] in
-            NavigationStack {
-                IntervalDatePicker(selection: $timeClockManager.breakEnd, minuteInterval: minuteInterval, in: minBreakEndDate..., displayedComponents: [.date, .hourAndMinute], style: .wheels)
-                    .accessibilityIdentifier("EndBreakDatePicker")
-                    .navigationTitle("Go back to work")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Resume") {
-                                timeClockManager.endBreak(at: timeClockManager.breakEnd)
-                                isEndingBreak = false
-                            }
-                            .accessibilityIdentifier("EndBreakStopButton")
-                        }
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel", role: .cancel) {
-                                isEndingBreak = false
                             }
                         }
                     }

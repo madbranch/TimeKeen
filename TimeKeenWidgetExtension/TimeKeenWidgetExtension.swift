@@ -24,15 +24,12 @@ struct Provider: TimelineProvider {
             return
         }
         
-        // We fetch information from user defaults.
-        let clockInState = userDefaults.clockInState
-        let clockInDate = userDefaults.clockInDate ?? .now
-        let breakStart = userDefaults.breakStart ?? .now
-        let breaks = userDefaults.breaks ?? []
-        let onBreak = breaks.reduce(TimeInterval()) { $0 + $1.interval }
+        let now = Date.now
+        let snapshot = TimeClockActionService(userDefaults: userDefaults).loadSnapshot(now: now)
+        let timerStart = snapshot.clockInState == .clockedInWorking ? now - snapshot.clockInDuration : nil
         let payPeriodSchedule = userDefaults.payPeriodSchedule
         let endOfLastPayPeriod = userDefaults.endOfLastPayPeriod
-        let payPeriod = Date.now.getPayPeriod(schedule: payPeriodSchedule, periodEnd: endOfLastPayPeriod)
+        let payPeriod = now.getPayPeriod(schedule: payPeriodSchedule, periodEnd: endOfLastPayPeriod)
         
         // We fetch data from SwiftData
         let fetchDescriptor = FetchDescriptor(predicate: #Predicate<TimeEntry> { timeEntry in
@@ -40,51 +37,25 @@ struct Provider: TimelineProvider {
         })
         let modelContext = ModelContext(modelContainer)
         let timeEntries = (try? modelContext.fetch(fetchDescriptor)) ?? []
-        let payPeriodOnTheClock = timeEntries.reduce(TimeInterval()) { $0 + $1.onTheClock }
-        
-        let entry = SimpleEntry(date: .now, clockInState: clockInState, clockInDate: clockInDate, breakStart: breakStart, onBreak: onBreak, payPeriod: payPeriod, payPeriodOnTheClock: payPeriodOnTheClock)
+        let entry = SimpleEntry(date: now, timerStart: timerStart, payPeriod: payPeriod, payPeriodOnTheClock: timeEntries.totalOnTheClock)
         var entries = [entry]
-        
-        if entry.clockInState == .clockedInWorking {
-            let timer = entry.clockInDate + entry.onBreak
-            if timer > .now {
-                entries.append(SimpleEntry(date: timer, clockInState: clockInState, clockInDate: clockInDate, breakStart: breakStart, onBreak: onBreak, payPeriod: payPeriod, payPeriodOnTheClock: payPeriodOnTheClock));
-            }
-        } else if entry.clockInState == .clockedInTakingABreak {
-            if entry.breakStart > .now {
-                entries.append(SimpleEntry(date: entry.breakStart, clockInState: clockInState, clockInDate: clockInDate, breakStart: breakStart, onBreak: onBreak, payPeriod: payPeriod, payPeriodOnTheClock: payPeriodOnTheClock));
-            }
+        if let timerStart, timerStart > now {
+            var runningEntry = entry
+            runningEntry.date = timerStart
+            entries.append(runningEntry)
         }
-        
-        // We specify to request a new timeline at the end of the pay period to make sure the current pay period is always up-to-date.
-        let timeline = Timeline(entries: entries, policy: .after(entry.getTimelineUpdate()))
-        completion(timeline)
+        completion(Timeline(entries: entries, policy: .after(payPeriod.upperBound)))
     }
 }
 
 struct SimpleEntry: TimelineEntry {
     var date: Date
-    
-    let clockInState: ClockInState
-    let clockInDate: Date
-    let breakStart: Date
-    let onBreak: TimeInterval
+    let timerStart: Date?
     let payPeriod: ClosedRange<Date>
     let payPeriodOnTheClock: TimeInterval
-    
+
     static var placeholderEntry: SimpleEntry {
-        return SimpleEntry(date: .now, clockInState: .clockedOut, clockInDate: .now, breakStart: .now, onBreak: .zero, payPeriod: Date.now...Date.now, payPeriodOnTheClock: .zero)
-    }
-    
-    func getTimelineUpdate() -> Date {
-        return switch clockInState {
-        case .clockedInWorking where (clockInDate + onBreak) > .now:
-            clockInDate + onBreak
-        case .clockedInTakingABreak where breakStart > .now:
-            breakStart
-        default:
-            payPeriod.upperBound
-        }
+        SimpleEntry(date: .now, timerStart: nil, payPeriod: Date.now...Date.now, payPeriodOnTheClock: .zero)
     }
 }
 
@@ -106,17 +77,7 @@ struct TimeKeenWidgetExtensionEntryView : View {
         case .accessoryInline:
             Text("Inline")
         case .systemSmall:
-            let timerDate = entry.clockInDate + entry.onBreak
-            
-            if entry.clockInState == .clockedOut || (entry.clockInState == .clockedInWorking && timerDate > .now) {
-                if (entry.payPeriodOnTheClock <= TimeInterval.zero) {
-                    Text("**--**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                } else {
-                    Text("**\(Formatting.timeIntervalFormatter.string(from: max(entry.payPeriodOnTheClock, TimeInterval())) ?? "--")**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                }
-            } else if entry.clockInState == .clockedInWorking && timerDate <= .now {
+            if let timerDate = entry.timerStart, timerDate <= entry.date {
                 VStack {
                     Text("\(timerDate, style: .timer)")
                         .font(.largeTitle)
@@ -124,17 +85,18 @@ struct TimeKeenWidgetExtensionEntryView : View {
                         .minimumScaleFactor(0.005)
                         .lineLimit(1)
                     
-                    let payPeriodTimerDate = entry.clockInDate + entry.onBreak - entry.payPeriodOnTheClock
+                    let payPeriodTimerDate = timerDate - entry.payPeriodOnTheClock
                     
                     Text( "**\(payPeriodTimerDate, style: .timer)**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
-            } else if entry.clockInState == .clockedInTakingABreak {
-                if entry.breakStart > .now {
-                    // Starting break in a few minutes...
-                    Text("Starting break in \(entry.breakStart, style: .timer)")
+            } else {
+                if (entry.payPeriodOnTheClock <= TimeInterval.zero) {
+                    Text("**--**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 } else {
-                    Text("On break for \(entry.breakStart, style: .timer)")
+                    Text("**\(Formatting.timeIntervalFormatter.string(from: max(entry.payPeriodOnTheClock, TimeInterval())) ?? "--")**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
             }
         default:

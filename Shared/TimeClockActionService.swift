@@ -3,7 +3,6 @@ import Foundation
 enum TimeClockActionError: LocalizedError, Equatable {
     case unavailable
     case alreadyClockedIn
-    case notClockedIn
     case notWorking
     case missingClockInDate
     case invalidClockOutDate
@@ -25,11 +24,6 @@ enum TimeClockActionError: LocalizedError, Equatable {
                 "timeclock.error.alreadyClockedIn",
                 defaultValue: "You're already clocked in.",
                 comment: "User is already clocked in.")
-        case .notClockedIn:
-            return LocalizedStringResource(
-                "timeclock.error.notClockedIn",
-                defaultValue: "You're not clocked in.",
-                comment: "User is not clocked in.")
         case .notWorking:
             return LocalizedStringResource(
                 "timeclock.error.notWorking",
@@ -66,8 +60,6 @@ protocol TimeClockActionHandling {
     func clockInNow(now: Date) -> Result<TimeClockMutationResult, TimeClockActionError>
     func clockOut(at date: Date, notes: String?) -> Result<TimeClockMutationResult, TimeClockActionError>
     func clockOutNow(now: Date, notes: String?) -> Result<TimeClockMutationResult, TimeClockActionError>
-    func startBreak(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError>
-    func endBreak(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError>
 }
 
 final class TimeClockActionService: TimeClockActionHandling {
@@ -96,8 +88,11 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .unavailable
         }
 
-        let clockInState = userDefaults.clockInState
-        guard let clockInDate = userDefaults.clockInDate, clockInState != .clockedOut else {
+        switch userDefaults.clockInState {
+        case .clockedInTakingABreak:
+            // A legacy session awaiting migration cannot safely accept either action.
+            return .unavailable
+        case .clockedOut:
             return TimeClockSnapshot(
                 clockInState: .clockedOut,
                 clockInDate: nil,
@@ -106,36 +101,19 @@ final class TimeClockActionService: TimeClockActionHandling {
                 canClockIn: true,
                 canClockOut: false
             )
-        }
-
-        let breaks = userDefaults.breaks ?? []
-        let breakDuration = breaks.reduce(TimeInterval.zero) { $0 + $1.interval }
-        let sinceClockIn = clockInDate.distance(to: now)
-
-        let clockInDuration: TimeInterval
-        switch clockInState {
-        case .clockedOut:
-            clockInDuration = .zero
         case .clockedInWorking:
-            clockInDuration = sinceClockIn - breakDuration
-        case .clockedInTakingABreak:
-            let activeBreakDuration: TimeInterval
-            if let breakStart = userDefaults.breakStart {
-                activeBreakDuration = max(TimeInterval.zero, breakStart.distance(to: now))
-            } else {
-                activeBreakDuration = .zero
-            }
-            clockInDuration = sinceClockIn - breakDuration - activeBreakDuration
+            guard let clockInDate = userDefaults.clockInDate else { return .unavailable }
+            let sinceClockIn = clockInDate.distance(to: now)
+            let legacyDuration = userDefaults.breaks?.reduce(TimeInterval.zero) { $0 + $1.interval } ?? 0
+            return TimeClockSnapshot(
+                clockInState: .clockedInWorking,
+                clockInDate: clockInDate,
+                clockInDuration: sinceClockIn - legacyDuration,
+                sinceClockIn: sinceClockIn,
+                canClockIn: false,
+                canClockOut: true
+            )
         }
-
-        return TimeClockSnapshot(
-            clockInState: clockInState,
-            clockInDate: clockInDate,
-            clockInDuration: clockInDuration,
-            sinceClockIn: sinceClockIn,
-            canClockIn: clockInState == .clockedOut,
-            canClockOut: clockInState == .clockedInWorking
-        )
     }
 
     func roundedDate(for date: Date) -> Date {
@@ -154,7 +132,7 @@ final class TimeClockActionService: TimeClockActionHandling {
 
         let clockInDate = roundedDate(for: date)
         userDefaults.notes = ""
-        userDefaults.breaks = []
+        userDefaults.breaks = nil
         userDefaults.breakStart = nil
         userDefaults.clockInDate = clockInDate
         userDefaults.clockInState = .clockedInWorking
@@ -202,7 +180,7 @@ final class TimeClockActionService: TimeClockActionHandling {
         }
 
         userDefaults.breakStart = nil
-        userDefaults.breaks = []
+        userDefaults.breaks = nil
         userDefaults.clockInState = .clockedOut
         reloadWidgets()
 
@@ -214,50 +192,5 @@ final class TimeClockActionService: TimeClockActionHandling {
 
     func clockOutNow(now: Date, notes: String? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
         clockOut(at: now, notes: notes)
-    }
-
-    func startBreak(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
-        guard let userDefaults else {
-            return .failure(.unavailable)
-        }
-
-        guard userDefaults.clockInState == .clockedInWorking else {
-            return .failure(.notWorking)
-        }
-
-        let breakStart = roundedDate(for: date)
-        userDefaults.breakStart = breakStart
-        userDefaults.clockInState = .clockedInTakingABreak
-        reloadWidgets()
-
-        return .success(TimeClockMutationResult(
-            effectiveDate: breakStart,
-            snapshot: loadSnapshot(now: breakStart)
-        ))
-    }
-
-    func endBreak(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
-        guard let userDefaults else {
-            return .failure(.unavailable)
-        }
-
-        guard userDefaults.clockInState == .clockedInTakingABreak else {
-            return .failure(.notClockedIn)
-        }
-
-        guard let breakStart = userDefaults.breakStart else {
-            return .failure(.missingClockInDate)
-        }
-
-        let breakEnd = roundedDate(for: date)
-        userDefaults.breaks = (userDefaults.breaks ?? []) + [BreakEntry(start: breakStart, end: breakEnd)]
-        userDefaults.breakStart = nil
-        userDefaults.clockInState = .clockedInWorking
-        reloadWidgets()
-
-        return .success(TimeClockMutationResult(
-            effectiveDate: breakEnd,
-            snapshot: loadSnapshot(now: breakEnd)
-        ))
     }
 }

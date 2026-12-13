@@ -21,7 +21,7 @@ struct TimeEntryCsvExport: Transferable, @unchecked Sendable {
     }
     
     func convertToData() -> Data {
-        var text = String(localized: "From,To,Number of Breaks,On Break,On the Clock,Notes") + "\n"
+        var text = String(localized: "From,To,Excluded Intervals,Excluded Time,Time Worked,Notes") + "\n"
         let dateFormatter = ISO8601DateFormatter()
         
         for timeEntry in timeEntries {

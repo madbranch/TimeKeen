@@ -27,7 +27,7 @@ The phases below are a proposed order for the redesign. Each checkbox describes 
 
 - [x] Add regression tests in [TimeKeenTests](TimeKeenTests/TimeKeenTests.swift) for two ways of recording the same day. Working 08:00–12:00 and 13:00–17:00 should give the same eight hours as an older 08:00–17:00 entry with a one-hour break.
 - [x] Handle upgrades from the old break model. Test completed entries and an update during a break. Preserve notes and totals across relaunches and exports without counting time away as work.
-- [ ] Remove break actions and wording from the app, quick actions, widget, and timesheet editor. Update English and French strings, sample data and screenshot tests.
+- [x] Remove break actions and wording from the app, quick actions, widget, and timesheet editor. Update English and French strings, sample data and screenshot tests.
 - [ ] Make clocking a single tap with a way to correct mistakes. Test rapid taps and a short session whose start and end round to the same time. Use the same rounding behaviour across entry points.
 
 ### 2. Clock in and out from Apple Watch

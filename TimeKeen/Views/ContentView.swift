@@ -60,6 +60,7 @@ struct ContentView: View {
                                     Button("Done") {
                                         self.payPeriod = nil
                                     }
+                                    .accessibilityIdentifier("CurrentTimeSheetDoneButton")
                                 }
                             }
                     }

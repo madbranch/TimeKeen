@@ -33,14 +33,6 @@ final class TimeClockManager {
     var clockInDate = Date.now
     
     @ObservationIgnored
-    @AppStorage(SharedData.Keys.breakStart.rawValue, store: SharedData.userDefaults)
-    var breakStart = Date.now
-    
-    @ObservationIgnored
-    @AppStorage(SharedData.Keys.breaks.rawValue, store: SharedData.userDefaults)
-    var breaks = [BreakEntry]()
-    
-    @ObservationIgnored
     @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults)
     var notes = ""
     
@@ -48,10 +40,7 @@ final class TimeClockManager {
     
     var clockOutDate = Date.now
     var minClockOutDate = Date.now
-    var breakEnd = Date.now
-    var minBreakEndDate = Date.now
-    var minBreakStart = Date.now
-    
+
     // MARK: - Initialization
     
     init() {}
@@ -117,54 +106,6 @@ final class TimeClockManager {
         sync(from: result.snapshot)
     }
     
-    // MARK: - Break Management
-    
-    /// Prepares state for starting a break. Returns true if break-start sheet should be shown.
-    func startTakingBreak() -> Bool {
-        guard clockInState == .clockedInWorking else {
-            return false
-        }
-        
-        guard let newDate = Calendar.current.date(byAdding: .minute, value: minuteInterval, to: clockInDate) else {
-            return false
-        }
-        
-        minBreakStart = Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: newDate)
-        breakStart = max(minBreakStart, Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: dateProvider.now))
-        return true
-    }
-    
-    func startBreak(at date: Date) {
-        guard case let .success(result) = makeActionService().startBreak(at: date) else {
-            return
-        }
-
-        sync(from: result.snapshot)
-    }
-    
-    /// Prepares state for ending a break. Returns true if break-end sheet should be shown.
-    func startEndingBreak() -> Bool {
-        guard clockInState == .clockedInTakingABreak else {
-            return false
-        }
-        
-        guard let newDate = Calendar.current.date(byAdding: .minute, value: minuteInterval, to: breakStart) else {
-            return false
-        }
-        
-        minBreakEndDate = Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: newDate)
-        breakEnd = max(minBreakEndDate, Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: dateProvider.now))
-        return true
-    }
-    
-    func endBreak(at date: Date) {
-        guard case let .success(result) = makeActionService().endBreak(at: date) else {
-            return
-        }
-
-        sync(from: result.snapshot)
-    }
-    
     // MARK: - Quick Actions
     
     func handle(_ quickAction: WorkAction) {
@@ -174,14 +115,6 @@ final class TimeClockManager {
         case .clockOut:
             if startClockingOut() {
                 clockOut(at: clockOutDate, notes: notes)
-            }
-        case .startBreak:
-            if startTakingBreak() {
-                startBreak(at: breakStart)
-            }
-        case .endBreak:
-            if startEndingBreak() {
-                endBreak(at: breakEnd)
             }
         }
     }

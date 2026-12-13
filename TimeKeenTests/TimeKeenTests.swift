@@ -89,6 +89,19 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual([entry].totalOnTheClock, 8 * 3_600)
     }
 
+    func testEntryEditsKeepLegacyDeductionsWithinTheSession() {
+        let entry = TimeEntry(from: makeDate(hour: 8, minute: 0), to: makeDate(hour: 17, minute: 0))
+        XCTAssertEqual(entry.latestStart, entry.end)
+        XCTAssertEqual(entry.earliestEnd, entry.start)
+
+        entry.breaks = [
+            BreakEntry(start: makeDate(hour: 12, minute: 0), end: makeDate(hour: 13, minute: 0)),
+            BreakEntry(start: makeDate(hour: 10, minute: 0), end: makeDate(hour: 10, minute: 15))
+        ]
+        XCTAssertEqual(entry.latestStart, makeDate(hour: 10, minute: 0))
+        XCTAssertEqual(entry.earliestEnd, makeDate(hour: 13, minute: 0))
+    }
+
     func testCompletedLegacyEntrySurvivesUpgradeRelaunchAndExport() throws {
         let url = try makeStoreURL()
         let start = makeDate(hour: 8, minute: 0)
@@ -213,16 +226,21 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<TimeEntry>()).totalOnTheClock, 4 * 3_600)
     }
 
-    func testRelaunchDoesNotMigrateABreakStartedAfterTheUpgrade() throws {
+    func testUpgradeClosesLegacySessionEvenIfAnEarlierBuildAlreadyRanMigration() throws {
         let container = Previewing.modelContainer
-        try DataModel.migrateLegacyBreaks(in: container, userDefaults: userDefaults)
-        let service = makeService()
-        _ = try service.clockIn(at: makeDate(hour: 8, minute: 0)).get()
-        _ = try service.startBreak(at: makeDate(hour: 12, minute: 0)).get()
+        userDefaults.set(true, forKey: "HasMigratedLegacyBreaks")
+        userDefaults.clockInState = .clockedInTakingABreak
+        userDefaults.clockInDate = makeDate(hour: 8, minute: 0)
+        userDefaults.breakStart = makeDate(hour: 12, minute: 0)
+        XCTAssertEqual(makeService().loadSnapshot(now: makeDate(hour: 17, minute: 0)), .unavailable)
 
         try DataModel.migrateLegacyBreaks(in: container, userDefaults: userDefaults)
-        XCTAssertEqual(userDefaults.clockInState, .clockedInTakingABreak)
-        XCTAssertEqual(try ModelContext(container).fetchCount(FetchDescriptor<TimeEntry>()), 0)
+        XCTAssertEqual(userDefaults.clockInState, .clockedOut)
+        XCTAssertEqual(try ModelContext(container).fetch(FetchDescriptor<TimeEntry>()).totalOnTheClock, 4 * 3_600)
+    }
+
+    func testOnlyClockInAndClockOutAreWorkActions() {
+        XCTAssertEqual(Set(WorkAction.allCases.map(\.rawValue)), ["clockIn", "clockOut"])
     }
 
     func testClockOutFailsWhenNotWorking() {

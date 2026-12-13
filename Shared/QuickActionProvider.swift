@@ -7,15 +7,11 @@ enum WorkAction: String, AppEnum {
     
     static let caseDisplayRepresentations: [Self : DisplayRepresentation] = [
         .clockIn: "Clock In",
-        .clockOut: "Clock Out",
-        .startBreak: "Start Break",
-        .endBreak: "End Break"
+        .clockOut: "Clock Out"
     ]
     
     case clockIn
     case clockOut
-    case startBreak
-    case endBreak
 }
 
 @Observable class QuickActionProvider {

@@ -1,42 +1,52 @@
 import XCTest
 
+@MainActor
 final class TimeKeenUITests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
+    func testFrenchStartLabelAndClockInAction() {
         continueAfterFailure = false
-        
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-    
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-    
-    func testClockInButton() throws {
-        // UI tests must launch the application that they test.
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)"]
-        app.launchArguments += ["-AppleLocale", "en_US"]
-        app.launchArguments.append("clear")
+        app.launchArguments += ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_CA", "enable-testing"]
         app.launch()
-        
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        let clockInButton = app.buttons["ClockInButton"]
-        clockInButton.tap()
-        
-        let clockInDatePicker = app.datePickers["ClockInDatePicker"]
-        XCTAssertTrue(clockInDatePicker.exists)
-        let clockInDatePickerWheels = clockInDatePicker.pickerWheels
-        clockInDatePickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Sep 5")
-        clockInDatePickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: "07")
-        clockInDatePickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
 
-        let clockInStartButton = app.buttons["ClockInStartButton"]
-        clockInStartButton.tap()
-        
-        let clockInDurationText = app.staticTexts["ClockInDurationText"]
-        XCTAssertTrue(clockInDurationText.exists)
+        app.buttons["ClockInButton"].tap()
+        let start = app.buttons["ClockInStartButton"]
+        XCTAssertEqual(start.label, "Débuter")
+        start.tap()
+
+        app.staticTexts["OnTheClockViewButton"].tap()
+        app.buttons.matching(identifier: "TimeEntryLink").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Début"].waitForExistence(timeout: 5))
+        app.buttons["Modifier"].tap()
+        XCTAssertTrue(app.staticTexts["Début"].exists)
+    }
+
+    func testClockAndTimesheetUseSeparateSessions() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
+        app.launch()
+
+        app.buttons["ClockInButton"].tap()
+        let picker = app.datePickers["ClockInDatePicker"]
+        picker.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
+        app.buttons["ClockInStartButton"].tap()
+
+        XCTAssertTrue(app.staticTexts["ClockInDurationText"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ClockOutButton"].exists)
+        XCTAssertFalse(app.buttons["StartBreakButton"].exists)
+        XCTAssertFalse(app.buttons["EndBreakButton"].exists)
+
+        app.staticTexts["OnTheClockViewButton"].tap()
+        app.buttons["CurrentClockedInRow"].tap()
+        app.buttons["ClockOutStopButton"].tap()
+
+        let entries = app.buttons.matching(identifier: "TimeEntryLink")
+        XCTAssertTrue(entries.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["CurrentClockedInRow"].exists)
+        entries.firstMatch.tap()
+        XCTAssertFalse(app.staticTexts["Breaks"].exists)
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.buttons["Delete Time Entry"].exists)
+        XCTAssertFalse(app.buttons["Add Break"].exists)
     }
 }

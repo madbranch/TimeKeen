@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import SwiftData
@@ -14,9 +15,6 @@ struct PayPeriodDetails: View {
 
     // Clock-out sheet state
     @State private var isClockingOut = false
-
-    // End break sheet state
-    @State private var isEndingBreak = false
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -39,21 +37,7 @@ struct PayPeriodDetails: View {
             // If the running clock-in belongs to a day that has no existing entries, show it as its own day section and include duration in its header
             if shouldShowCurrentClockedIn && !hasClockInDayInGroups {
                 Section {
-                    Button {
-                        if timeClockManager.clockInState == .clockedInTakingABreak {
-                            if timeClockManager.startEndingBreak() {
-                                isEndingBreak = true
-                            }
-                        } else if timeClockManager.startClockingOut() {
-                            isClockingOut = true
-                        }
-                    } label: {
-                        CurrentRunningRow(start: timeClockManager.clockInDate, duration: timeClockManager.clockInDuration, isOnBreak: timeClockManager.clockInState == .clockedInTakingABreak)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    currentRunningRow
                 } header: {
                     HStack {
                         Text(timeClockManager.clockInDate.formatted(date: .complete, time: .omitted))
@@ -71,28 +55,14 @@ struct PayPeriodDetails: View {
                 Section {
                     // If this is the clock-in day and we're currently clocked in, show a running row at the top of the day's section
                     if shouldShowCurrentClockedIn && isClockInDay {
-                        Button {
-                            if timeClockManager.clockInState == .clockedInTakingABreak {
-                                if timeClockManager.startEndingBreak() {
-                                    isEndingBreak = true
-                                }
-                            } else if timeClockManager.startClockingOut() {
-                                isClockingOut = true
-                            }
-                        } label: {
-                            CurrentRunningRow(start: timeClockManager.clockInDate, duration: timeClockManager.clockInDuration, isOnBreak: timeClockManager.clockInState == .clockedInTakingABreak)
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-
+                        currentRunningRow
                     }
 
                     ForEach(dayGroup.entries) { timeEntry in
                         NavigationLink(value: timeEntry) {
                             TimeEntryRow(timeEntry: timeEntry)
                         }
+                        .accessibilityIdentifier("TimeEntryLink")
                     }
                     .onDelete { offsets in
                         for index in offsets {
@@ -138,49 +108,37 @@ struct PayPeriodDetails: View {
             }
             .presentationDetents([.medium])
         }
-        .sheet(isPresented: $isEndingBreak) { [minBreakEndDate = timeClockManager.minBreakEndDate, minuteInterval = timeClockManager.minuteInterval] in
-            NavigationStack {
-                IntervalDatePicker(selection: $timeClockManager.breakEnd, minuteInterval: minuteInterval, in: minBreakEndDate..., displayedComponents: [.date, .hourAndMinute], style: .wheels)
-                    .accessibilityIdentifier("EndBreakDatePicker")
-                    .navigationTitle("Go back to work")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Resume") {
-                                timeClockManager.endBreak(at: timeClockManager.breakEnd)
-                                isEndingBreak = false
-                            }
-                            .accessibilityIdentifier("EndBreakStopButton")
-                        }
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel", role: .cancel) {
-                                isEndingBreak = false
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium])
+    }
+
+    private var currentRunningRow: some View {
+        Button {
+            isClockingOut = timeClockManager.startClockingOut()
+        } label: {
+            CurrentRunningRow(start: timeClockManager.clockInDate, duration: timeClockManager.clockInDuration)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
         }
+        .accessibilityIdentifier("CurrentClockedInRow")
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
     }
 
     private var shouldShowCurrentClockedIn: Bool {
-        return payPeriod.contains(timeClockManager.clockInDate) && timeClockManager.clockInState != .clockedOut
+        return payPeriod.contains(timeClockManager.clockInDate) && timeClockManager.clockInState == .clockedInWorking
     }
 }
 
 private struct CurrentRunningRow: View {
     let start: Date
     let duration: TimeInterval
-    let isOnBreak: Bool
 
     var body: some View {
         HStack {
             Text("\(Formatting.startEndFormatter.string(from: start)) - Now")
             Spacer()
             Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "")
-                .foregroundStyle(isOnBreak ? .tertiary : .secondary)
+                .foregroundStyle(.secondary)
         }
-        .accessibilityIdentifier("CurrentClockedInRow")
     }
 }
 

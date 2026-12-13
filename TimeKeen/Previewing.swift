@@ -67,7 +67,8 @@ class Previewing {
             timeEntry(on: (8, 23), from: (5, 0), to: (5, 15)),
             timeEntry(on: (8, 23), from: (5, 45), to: (8, 0)),
             timeEntry(on: (8, 23), from: (9, 15), to: (11, 0)),
-            timeEntry(on: (8, 23), from: (12, 15), to: (14, 45), breaks: [(12, 45, 13, 30)]),
+            timeEntry(on: (8, 23), from: (12, 15), to: (12, 45)),
+            timeEntry(on: (8, 23), from: (13, 30), to: (14, 45)),
             // Pay Period 4
             // Aug 26 to Sep 1
             timeEntry(on: (8, 26), from: (5, 30), to: (8, 0)),
@@ -108,6 +109,7 @@ class Previewing {
             timeEntry(on: (9, 10), from: (5, 30), to: (7, 30)),
             timeEntry(on: (9, 10), from: (9, 0), to: (12, 0)),
             timeEntry(on: (9, 10), from: (12, 45), to: (17, 15)),
+            timeEntry(on: (9, 11), from: (7, 15), to: (8, 15)),
         ]
     }
     
@@ -120,21 +122,12 @@ class Previewing {
         ]
     }
     
-    private static func timeEntry(on date: (Int, Int), from start: (Int, Int), to end: (Int, Int), notes: String = "", breaks: [(Int, Int, Int, Int)] = [(Int, Int, Int, Int)]()) -> TimeEntry {
+    private static func timeEntry(on date: (Int, Int), from start: (Int, Int), to end: (Int, Int), notes: String = "") -> TimeEntry {
         let calendar = Calendar.current
         let startComponents = DateComponents(year: 2024, month: date.0, day: date.1, hour: start.0, minute: start.1)
         let startDate = calendar.date(from: startComponents)!
         let endComponents = DateComponents(year: 2024, month: date.0, day: date.1, hour: end.0, minute: end.1)
         let endDate = calendar.date(from: endComponents)!
-        let timeEntry = TimeEntry(from: startDate, to: endDate, notes: notes)
-        timeEntry.breaks.append(contentsOf: breaks.map { breakEntry(startDate, $0) })
-        return timeEntry
-    }
-    
-    private static func breakEntry(_ date: Date, _ values: (Int, Int, Int, Int)) -> BreakEntry {
-        let calendar = Calendar.current
-        let start = calendar.date(bySettingHour: values.0, minute: values.1, second: 0, of: date)!
-        let end = calendar.date(bySettingHour: values.2, minute: values.3, second: 0, of: date)!
-        return BreakEntry(start: start, end: end)
+        return TimeEntry(from: startDate, to: endDate, notes: notes)
     }
 }

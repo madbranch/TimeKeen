@@ -68,6 +68,7 @@ struct TimeKeenApp: App {
                     case .inactive:
                         break
                     case .active:
+                        updateQuickActions()
                         WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
                         break
                     @unknown default:
@@ -89,25 +90,11 @@ struct TimeKeenApp: App {
                               localizedSubtitle: NSLocalizedString("Clock out now", comment: "Quick action sub-title for clocking out"),
                               icon: UIApplicationShortcutIcon(systemImageName: "arrowshape.turn.up.backward.badge.clock.fill"))
     
-    static let startBreakQuickAction =
-    UIApplicationShortcutItem(type: WorkAction.startBreak.rawValue,
-                              localizedTitle: NSLocalizedString("Take a Break", comment: "Quick action title for taking a break"),
-                              localizedSubtitle: NSLocalizedString("Take a break now", comment: "Quick action sub-title for taking a break"),
-                              icon: UIApplicationShortcutIcon(systemImageName: "pause.fill"))
-    
-    static let endBreakQuickAction =
-    UIApplicationShortcutItem(type: WorkAction.endBreak.rawValue,
-                              localizedTitle: NSLocalizedString("End Break", comment: "Quick action title for going back to work"),
-                              localizedSubtitle: NSLocalizedString("Go back to work", comment: "Quick action sub-title for going back to work"),
-                              icon: UIApplicationShortcutIcon(systemImageName: "play.fill"))
-    
     func updateQuickActions() {
         UIApplication.shared.shortcutItems = switch clockInState {
         case .clockedOut: [TimeKeenApp.clockInQuickAction]
-        case .clockedInWorking:
-            [TimeKeenApp.clockOutQuickAction, TimeKeenApp.startBreakQuickAction]
-        case .clockedInTakingABreak:
-            [TimeKeenApp.endBreakQuickAction]
+        case .clockedInWorking: [TimeKeenApp.clockOutQuickAction]
+        case .clockedInTakingABreak: []
         }
     }
     
@@ -152,6 +139,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         if let quickActionProvider = windowScene.session.userInfo?["quickActionProvider"] as? QuickActionProvider {
             quickActionProvider.quickAction = WorkAction(rawValue: shortcutItem.type)
+            completionHandler(quickActionProvider.quickAction != nil)
+        } else {
+            completionHandler(false)
         }
     }
 }
