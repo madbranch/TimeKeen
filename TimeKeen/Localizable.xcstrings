@@ -250,12 +250,32 @@
         }
       }
     },
+    "Clocked in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencé"
+          }
+        }
+      }
+    },
     "Clocked in at %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencé à %@"
+          }
+        }
+      }
+    },
+    "Clocked out" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté"
           }
         }
       }

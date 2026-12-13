@@ -3,50 +3,70 @@ import WidgetKit
 
 struct WatchClockView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showProgress = false
     let clock: WatchClockClient
+
+    private var animation: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.22)
+    }
+
+    // Let the old text mostly clear before the incoming text becomes legible.
+    private var fade: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.14).delay(0.08)),
+            removal: .opacity.animation(.easeIn(duration: 0.11))
+        )
+    }
 
     var body: some View {
         VStack(spacing: 10) {
-            switch clock.status {
-            case .clockedOut(let end):
-                if let end {
-                    Text("Clocked out at \(Formatting.startEndFormatter.string(from: end))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+            if let isWorking = clock.status?.isWorking {
+                ZStack {
+                    clockDetails
                 }
-                Button("Clock In") { clock.send(.clockIn(.now)) }
-            case .working(let start, let deducted):
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let duration = max(0, start.distance(to: context.date) - deducted)
-                    Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "00:00")
-                        .font(.system(.title2, design: .rounded).weight(.bold))
-                        .monospacedDigit()
-                }
-                Text("Clocked in at \(Formatting.startEndFormatter.string(from: start))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Button("Clock Out") { clock.send(.clockOut(.now)) }
-            case nil where clock.isRefreshing:
-                ProgressView()
-            case .unavailable:
-                Text(TimeClockActionError.unavailable.localizedDescription)
-                Button("Try Again") { clock.activate() }
-            case nil:
-                Text("Connect to your iPhone to check the clock.")
-                Button("Try Again") { clock.activate() }
-            }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(animation, value: isWorking)
 
-            if clock.isProcessing { ProgressView() }
+                clockButton(isWorking: isWorking)
+                    .padding(.bottom, 6)
+            } else if clock.status == nil && clock.isRefreshing {
+                ProgressView()
+            } else {
+                if clock.status == .unavailable {
+                    Text(TimeClockActionError.unavailable.localizedDescription)
+                } else {
+                    Text("Connect to your iPhone to check the clock.")
+                }
+                Button("Try Again") { clock.activate() }
+                    .disabled(clock.isProcessing)
+            }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(clock.isProcessing)
         .scenePadding()
+        .sensoryFeedback(.success, trigger: clock.confirmation) { _, new in
+            new != nil
+        }
+        .task(id: clock.isProcessing) {
+            showProgress = false
+            guard clock.isProcessing else { return }
+            // Fast replies can fade straight to the confirmation.
+            try? await Task.sleep(for: .milliseconds(180))
+            if !Task.isCancelled { showProgress = true }
+        }
+        .task(id: clock.confirmation) {
+            guard clock.confirmation != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { clock.confirmation = nil }
+        }
         .onAppear {
             // Replace a cached placeholder even if the clock state hasn't changed.
             WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { clock.activate() }
+            if phase == .background { clock.confirmation = nil }
         }
         .alert("Clock Error", isPresented: Binding(
             get: { clock.errorMessage != nil },
@@ -56,5 +76,78 @@ struct WatchClockView: View {
         } message: {
             Text(clock.errorMessage ?? "")
         }
+    }
+
+    @ViewBuilder
+    private var clockDetails: some View {
+        switch clock.status {
+        case .working(let start, let deducted):
+            VStack(spacing: 6) {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let duration = max(0, start.distance(to: context.date) - deducted)
+                    Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "00:00")
+                        .font(.system(.title2, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                }
+                Text("Clocked in at \(Formatting.startEndFormatter.string(from: start))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .transition(fade)
+        case .clockedOut(let end):
+            Group {
+                if let end {
+                    Text("Clocked out at \(Formatting.startEndFormatter.string(from: end))")
+                } else {
+                    Text("Clocked out")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .transition(fade)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func clockButton(isWorking: Bool) -> some View {
+        let confirmed = clock.confirmation != nil
+        let loading = clock.isProcessing && showProgress
+        let busy = clock.isProcessing || confirmed
+        return Button {
+            guard !busy else { return }
+            clock.send(isWorking ? .clockOut(.now) : .clockIn(.now))
+        } label: {
+            // Reserve one line regardless of the spinner or checkmark size.
+            Text("Clock In")
+                .hidden()
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    ZStack {
+                        if loading {
+                            ProgressView()
+                                .tint(.white)
+                                .transition(fade)
+                        } else if confirmed {
+                            Label(isWorking ? "Clocked in" : "Clocked out", systemImage: "checkmark")
+                                .foregroundStyle(.black)
+                                .imageScale(.small)
+                                .transition(fade)
+                        } else {
+                            Text(isWorking ? "Clock Out" : "Clock In")
+                                .id(isWorking)
+                                .transition(fade)
+                        }
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .tint(confirmed ? .green : .accentColor)
+        .allowsHitTesting(!busy)
+        .accessibilityRemoveTraits(busy ? .isButton : [])
+        .animation(animation, value: loading)
+        .animation(animation, value: confirmed)
+        .animation(animation, value: isWorking)
     }
 }

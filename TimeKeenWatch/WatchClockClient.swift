@@ -10,14 +10,21 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     private var mirror = WatchClockMirror(userDefaults: SharedData.userDefaults)
     private var isActivating = false
     private(set) var isRefreshing = true
-    private(set) var isProcessing = false
+    private var pendingStatus: WatchClockUpdate.Status?
+    var confirmation: WatchClockUpdate?
     var errorMessage: String?
 
-    var status: WatchClockUpdate.Status? { mirror.status }
+    // A push can beat the reply. Keep the tapped action on screen until
+    // the phone responds, while still updating the complication immediately.
+    var isProcessing: Bool { pendingStatus != nil }
+    var status: WatchClockUpdate.Status? { pendingStatus ?? mirror.status }
 
     private func apply(_ update: WatchClockUpdate) {
         if mirror.apply(update) {
             WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
+        }
+        if let confirmation, confirmation.status != status {
+            self.confirmation = nil
         }
     }
 
@@ -63,32 +70,41 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     func send(_ request: WatchClockRequest) {
         let isAction = request != .status
         guard !isProcessing else { return }
+        if isAction { confirmation = nil }
         guard WCSession.default.isReachable else {
             isRefreshing = false
             if isAction { errorMessage = String(localized: "Connect to your iPhone to check the clock.") }
             return
         }
-        isProcessing = isAction
+        if isAction { pendingStatus = mirror.status }
         isRefreshing = !isAction
         WCSession.default.sendMessage(request.message) { @Sendable [weak self] reply in
-            let update = WatchClockUpdate.decode(reply)
-            let success = reply["success"] as? Bool
-            let message = reply["message"] as? String
+            let reply = WatchClockReply(reply, for: request)
             Task { @MainActor in
                 guard let self else { return }
-                if isAction { self.isProcessing = false }
+                if isAction { self.pendingStatus = nil }
                 self.isRefreshing = false
-                guard let update, let success else {
+                guard let reply else {
                     self.errorMessage = TimeClockActionError.unavailable.localizedDescription
                     return
                 }
-                self.apply(update)
-                if isAction { self.errorMessage = success ? nil : message }
+                self.apply(reply.update)
+                switch reply.outcome {
+                case .refreshed:
+                    break
+                case .confirmed:
+                    self.errorMessage = nil
+                    if self.status == reply.update.status {
+                        self.confirmation = reply.update
+                    }
+                case .failed(let message):
+                    self.errorMessage = message ?? TimeClockActionError.unavailable.localizedDescription
+                }
             }
         } errorHandler: { @Sendable [weak self] error in
             Task { @MainActor in
                 if isAction {
-                    self?.isProcessing = false
+                    self?.pendingStatus = nil
                     self?.errorMessage = error.localizedDescription
                 } else {
                     self?.isRefreshing = false

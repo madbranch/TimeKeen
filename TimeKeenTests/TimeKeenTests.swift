@@ -119,10 +119,16 @@ final class TimeKeenTests: XCTestCase {
 
         let request = WatchClockRequest.clockIn(makeDate(hour: 8, minute: 4))
         let reply = try await sendWatchRequest(request, to: phone)
-        watch.apply(reply)
+        XCTAssertEqual(reply.outcome, .confirmed)
+        watch.apply(reply.update)
         let start = makeDate(hour: 8, minute: 5)
         XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
         XCTAssertEqual(clock.snapshot.clockInDate, start)
+
+        // A duplicate tap gets the desired status but must not signal success.
+        let duplicate = try await sendWatchRequest(request, to: phone)
+        XCTAssertEqual(duplicate.update.status, watch.status)
+        XCTAssertEqual(duplicate.outcome, .failed(TimeClockActionError.alreadyClockedIn.localizedDescription))
 
         userDefaults.notes = "Planning"
         clock.handle(.clockOut, at: makeDate(hour: 12, minute: 2))
@@ -136,7 +142,7 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertTrue(clock.snapshot.canClockIn)
 
         // A delayed running context must not undo a newer clock-out.
-        watch.apply(reply)
+        watch.apply(reply.update)
         XCTAssertEqual(watch.status, .clockedOut(end: entry.end))
     }
 
@@ -160,14 +166,17 @@ final class TimeKeenTests: XCTestCase {
         try clock.editStart(from: original, to: start, now: tap)
         XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
         let current = try await sendWatchRequest(.status, to: phone)
-        XCTAssertEqual(current.status, watch.status)
+        XCTAssertEqual(current.outcome, .refreshed)
+        XCTAssertEqual(current.update.status, watch.status)
         userDefaults.notes = "Review"
 
         let request = WatchClockRequest.clockOut(makeDate(hour: 9, minute: 19))
         let reply = try await sendWatchRequest(request, to: phone)
-        watch.apply(reply)
+        XCTAssertEqual(reply.outcome, .confirmed)
+        watch.apply(reply.update)
         XCTAssertTrue(clock.snapshot.canClockIn)
-        XCTAssertNotNil(phone.handle(request).1)
+        let duplicate = try await sendWatchRequest(request, to: phone)
+        XCTAssertEqual(duplicate.outcome, .failed(TimeClockActionError.notWorking.localizedDescription))
         let entries = try context.fetch(FetchDescriptor<TimeEntry>())
         XCTAssertEqual(entries.count, 1)
         let entry = try XCTUnwrap(entries.first)
@@ -206,19 +215,30 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
-    func testFailedWatchClockOutReturnsTheRunningClock() throws {
+    func testFailedWatchClockOutReturnsTheRunningClock() async throws {
         let container = try openStore(makeStoreURL())
         let clock = TimeClockManager(service: makeService { _ in throw CocoaError(.fileWriteUnknown) })
         let phone = PhoneWatchConnectivityManager(clock: clock, context: container.mainContext)
         let start = makeDate(hour: 9, minute: 0)
         clock.handle(.clockIn, at: start)
-        let (reply, error) = phone.handle(.clockOut(makeDate(hour: 10, minute: 0)))
-        XCTAssertNotNil(error)
-        XCTAssertEqual(reply.status, .working(start: start, deducted: 0))
+        let reply = try await sendWatchRequest(.clockOut(makeDate(hour: 10, minute: 0)), to: phone)
+        XCTAssertEqual(reply.outcome, .failed(TimeClockActionError.persistenceUnavailable.localizedDescription))
+        XCTAssertEqual(reply.update.status, .working(start: start, deducted: 0))
         XCTAssertTrue(clock.snapshot.canClockOut)
         XCTAssertNil(WatchClockRequest(message: ["action": "clockOut"]))
         XCTAssertNil(WatchClockRequest(message: ["action": "clockIn", "timestamp": Double.nan]))
         XCTAssertNil(WatchClockUpdate.decode(["clock": Data()]))
+    }
+
+    func testInvalidWatchRepliesCannotConfirmATap() {
+        let now = makeDate(hour: 9, minute: 0)
+        let request = WatchClockRequest.clockIn(now)
+        var reply = WatchClockUpdate(status: .clockedOut(end: nil), capturedAt: now).message
+        XCTAssertNil(WatchClockReply(reply, for: request))
+        reply["success"] = true
+        XCTAssertEqual(WatchClockReply(reply, for: request)?.outcome, .failed(nil))
+        reply["clock"] = Data()
+        XCTAssertNil(WatchClockReply(reply, for: request))
     }
 
     func testSameRoundedTimeCountsOneConfiguredIntervalAcrossEntryPoints() throws {
@@ -564,16 +584,15 @@ final class TimeKeenTests: XCTestCase {
     // Deliver on a background queue just as WCSession does, without requiring
     // a paired device for the test plan.
     @MainActor
-    private func sendWatchRequest(_ request: WatchClockRequest, to phone: PhoneWatchConnectivityManager) async throws -> WatchClockUpdate {
-        let update: WatchClockUpdate? = await withCheckedContinuation { continuation in
+    private func sendWatchRequest(_ request: WatchClockRequest, to phone: PhoneWatchConnectivityManager) async throws -> WatchClockReply {
+        let result: WatchClockReply? = await withCheckedContinuation { continuation in
             DispatchQueue.global().async {
                 phone.session(.default, didReceiveMessage: request.message) { reply in
-                    XCTAssertEqual(reply["success"] as? Bool, true)
-                    continuation.resume(returning: WatchClockUpdate.decode(reply))
+                    continuation.resume(returning: WatchClockReply(reply, for: request))
                 }
             }
         }
-        return try XCTUnwrap(update)
+        return try XCTUnwrap(result)
     }
 
     private struct ExportedEntry: Decodable {

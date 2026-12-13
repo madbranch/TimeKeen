@@ -61,6 +61,38 @@ struct WatchClockUpdate: Codable, Equatable, Sendable {
     }
 }
 
+// Only a direct reply can confirm a tap. The same clock state may arrive
+// first as a push, or come back with a rejected duplicate action.
+struct WatchClockReply: Sendable {
+    enum Outcome: Equatable, Sendable {
+        case refreshed
+        case confirmed
+        case failed(String?)
+    }
+
+    let update: WatchClockUpdate
+    let outcome: Outcome
+
+    init?(_ reply: [String: Any], for request: WatchClockRequest) {
+        guard let update = WatchClockUpdate.decode(reply),
+              let success = reply["success"] as? Bool else { return nil }
+        self.update = update
+        let message = reply["message"] as? String
+        guard success else {
+            outcome = .failed(message)
+            return
+        }
+        switch (request, update.status) {
+        case (.status, _):
+            outcome = .refreshed
+        case (.clockIn, .working), (.clockOut, .clockedOut):
+            outcome = .confirmed
+        default:
+            outcome = .failed(nil)
+        }
+    }
+}
+
 struct WatchClockMirror {
     static let complicationKind = "TimeKeenComplication"
     private static let updateKey = "WatchClockUpdate"
