@@ -17,7 +17,7 @@ struct PayPeriodRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(Formatting.timeIntervalFormatter.string(from: payPeriod.timeEntries.reduce(TimeInterval()) { $0 + $1.onTheClock }) ?? "")
+            Text(Formatting.timeIntervalFormatter.string(from: payPeriod.worked) ?? "")
                 .foregroundStyle(.secondary)
         }
     }

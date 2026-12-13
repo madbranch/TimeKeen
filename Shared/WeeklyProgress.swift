@@ -15,22 +15,23 @@ struct WeeklyProgress {
         self.week = week
         target = TimeInterval(targetMinutes) * 60
 
-        func total(during period: DateInterval) -> TimeInterval {
-            let saved = entries.reduce(0) { $0 + $1.onTheClock(during: period) }
-            guard let clock, let start = clock.clockInDate, start < date else { return saved }
-            let session = DateInterval(start: start, end: date)
-            guard let overlap = session.intersection(with: period) else { return saved }
-            return saved + overlap.excluding(clock.legacyBreaks)
-        }
+        today = entries.worked(during: day, clock: clock, now: date)
+        worked = entries.worked(during: week, clock: clock, now: date)
+    }
+}
 
-        today = total(during: day)
-        worked = total(during: week)
+extension Array where Element == TimeEntry {
+    func worked(during period: DateInterval, clock: TimeClockSnapshot?, now: Date) -> TimeInterval {
+        let saved = reduce(0) { $0 + $1.onTheClock(during: period) }
+        guard let clock, let start = clock.clockInDate, start < now else { return saved }
+        let session = DateInterval(start: start, end: now)
+        guard let overlap = session.intersection(with: period) else { return saved }
+        return saved + overlap.excluding(clock.legacyBreaks)
     }
 }
 
 extension TimeEntry {
-    // Unlike a timesheet grouped by start date, progress includes overnight
-    // sessions that started before the visible week.
+    // Include overnight sessions that started before the visible week.
     static func overlapping(_ period: DateInterval) -> Predicate<TimeEntry> {
         let start = period.start
         let end = period.end

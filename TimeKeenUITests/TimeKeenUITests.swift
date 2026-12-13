@@ -2,6 +2,26 @@ import XCTest
 
 @MainActor
 final class TimeKeenUITests: XCTestCase {
+    func testDailyTotalsMatchClockAndShowBothFormats() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
+        app.launch()
+        let week = app.buttons["OnTheClockViewButton"]
+        XCTAssertTrue(week.label.contains("18h of 40h"), week.label)
+        week.tap()
+        XCTAssertTrue(app.buttons["CurrentTimeSheetDoneButton"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Sep 9 – Sep 15"].exists)
+        for value in ["Mon, Sep 9", "7:30", "7.50", "Tue, Sep 10", "9:30", "9.50",
+                      "Wed, Sep 11", "1:00", "1.00", "Sun, Sep 15", "0:00", "0.00", "18:00", "18.00"] {
+            XCTAssertTrue(app.staticTexts[value].exists, value)
+        }
+        app.buttons["CurrentTimeSheetDoneButton"].tap()
+        app.buttons["TimeSheetsButton"].tap()
+        app.buttons.matching(identifier: "PayPeriodLink").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["18.00"].waitForExistence(timeout: 5))
+    }
+
     func testFirstLaunchShowsEmptyWeekAndLetsYouSetTarget() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -81,6 +101,13 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Timesheet frequency, Monthly"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Week starts on, Monday"].exists)
         XCTAssertEqual(target.value as? String, "39 hr, 45 min")
+        app.buttons["Done"].tap()
+        week.tap()
+        XCTAssertTrue(app.staticTexts["18.00"].waitForExistence(timeout: 5))
+        app.buttons["Week, Sep 9 – Sep 15"].tap()
+        app.buttons["Sep 2 – Sep 8"].tap()
+        XCTAssertTrue(app.staticTexts["Mon, Sep 2"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sun, Sep 8"].exists)
     }
 
     func testTimesheetFrequencyShowsOnlyRelevantControls() {
@@ -131,6 +158,8 @@ final class TimeKeenUITests: XCTestCase {
         app.buttons["Annuler"].tap()
 
         app.buttons["OnTheClockViewButton"].tap()
+        XCTAssertTrue(app.staticTexts["Heures décimales"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["18,25"].exists)
         app.buttons.matching(identifier: "TimeEntryLink").firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Début"].waitForExistence(timeout: 5))
         app.buttons["Modifier"].tap()
@@ -156,9 +185,11 @@ final class TimeKeenUITests: XCTestCase {
         app.buttons["OnTheClockViewButton"].tap()
         let entries = app.buttons.matching(identifier: "TimeEntryLink")
         XCTAssertTrue(entries.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(entries.count, 7)
         XCTAssertTrue(entries.firstMatch.label.contains("9:45"))
         XCTAssertTrue(entries.firstMatch.label.contains("10:00"))
+        XCTAssertTrue(app.staticTexts["18.25"].exists)
+        app.swipeUp()
+        XCTAssertEqual(entries.count, 7)
     }
 
     func testCorrectBothTimesFromClockWithoutOpeningTimesheet() {
@@ -203,9 +234,14 @@ final class TimeKeenUITests: XCTestCase {
         app.buttons["OnTheClockViewButton"].tap()
         let entries = app.buttons.matching(identifier: "TimeEntryLink")
         XCTAssertTrue(entries.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(entries.count, 7)
         XCTAssertTrue(entries.firstMatch.label.contains("9:15"))
         XCTAssertTrue(entries.firstMatch.label.contains("9:30"))
+        XCTAssertTrue(app.staticTexts["1:15"].exists)
+        XCTAssertTrue(app.staticTexts["1.25"].exists)
+        XCTAssertTrue(app.staticTexts["18:15"].exists)
+        XCTAssertTrue(app.staticTexts["18.25"].exists)
+        app.swipeUp()
+        XCTAssertEqual(entries.count, 7)
     }
 
     func testCorrectStartAndClockOutFromTimesheet() {
@@ -222,7 +258,10 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.buttons["EditStartButton"].label.contains("9:15"))
 
         app.buttons["OnTheClockViewButton"].tap()
+        XCTAssertTrue(app.staticTexts["18:26"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["18.43"].exists)
         app.buttons["CurrentClockedInRow"].tap()
+        XCTAssertTrue(app.staticTexts["18.50"].waitForExistence(timeout: 5))
 
         let entries = app.buttons.matching(identifier: "TimeEntryLink")
         XCTAssertTrue(entries.firstMatch.waitForExistence(timeout: 5))

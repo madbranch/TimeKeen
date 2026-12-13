@@ -9,52 +9,46 @@ struct PayPeriodDetails: View {
     @Environment(\.dateProvider) private var dateProvider
     @Query var timeEntries: [TimeEntry]
     private let payPeriod: ClosedRange<Date>
+    private let workWeek: Calendar
+    @State private var selectedWeek: ClosedRange<Date>?
 
     @Environment(TimeClockManager.self) private var clock
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(for payPeriod: ClosedRange<Date>) {
+    init(for payPeriod: ClosedRange<Date>, workWeek: Calendar) {
         self.payPeriod = payPeriod
-        _timeEntries = Query(filter: TimeEntry.predicate(start: payPeriod.lowerBound, end: payPeriod.upperBound), sort: \TimeEntry.start, order: .reverse)
+        self.workWeek = workWeek
+        _timeEntries = Query(filter: TimeEntry.overlapping(payPeriod.timesheetInterval),
+                             sort: \TimeEntry.start, order: .reverse)
     }
 
     var body: some View {
+        let now = dateProvider.now
+        let weeks = TimesheetWeek.ranges(in: payPeriod, calendar: workWeek)
+        let range = selectedWeek ?? weeks.first { $0.contains(now) } ?? weeks[0]
+        let week = TimesheetWeek(range: range, entries: timeEntries, clock: clock.snapshot, now: now, calendar: workWeek)
         List {
-            // Group entries by day
-            // Build grouped days from the query, which is already sorted to show most-recent days first.
-            let grouped = timeEntries.filter { payPeriod.contains($0.start) }
-                .groupByDay()
-
-            // Determine if the clock-in day already exists in the grouped days
-            let runningStart = clock.snapshot.clockInDate.flatMap { payPeriod.contains($0) ? $0 : nil }
-            let clockInDayOnly = runningStart.flatMap { Calendar.current.dateOnly(from: $0) }
-            let hasClockInDayInGroups = grouped.contains { $0.id == clockInDayOnly }
-            
-            // If the running clock-in belongs to a day that has no existing entries, show it as its own day section and include duration in its header
-            if let runningStart, !hasClockInDayInGroups {
-                Section {
-                    currentRunningRow(start: runningStart)
-                } header: {
-                    HStack {
-                        Text(runningStart.formatted(date: .complete, time: .omitted))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(Formatting.timeIntervalFormatter.string(from: clock.clockInDuration) ?? "")
+            Section {
+                if weeks.count > 1 {
+                    Picker("Week", selection: Binding(get: { range }, set: { selectedWeek = $0 })) {
+                        ForEach(weeks) { dates in
+                            Text(title(for: dates)).tag(dates)
+                        }
                     }
+                }
+                TimesheetSummary(week: week)
+            } footer: {
+                if week.hasRoundingDifference {
+                    Text("Daily decimal hours are rounded. The total uses the full minutes worked.")
                 }
             }
 
-            // Iterate groups and inject the running entry into its matching day (and include its duration in the header totals)
-            ForEach(grouped) { dayGroup in
-                let isClockInDay = dayGroup.id == clockInDayOnly
-                let extraForHeader: TimeInterval = isClockInDay ? clock.clockInDuration : .zero
-
+            ForEach(week.sessions) { dayGroup in
                 Section {
-                    // If this is the clock-in day and we're currently clocked in, show a running row at the top of the day's section
-                    if let runningStart, isClockInDay {
+                    if let runningStart = week.runningStart, workWeek.isDate(runningStart, inSameDayAs: dayGroup.id) {
                         currentRunningRow(start: runningStart)
                     }
-
                     ForEach(dayGroup.entries) { timeEntry in
                         NavigationLink(value: timeEntry) {
                             TimeEntryRow(timeEntry: timeEntry)
@@ -68,11 +62,17 @@ struct PayPeriodDetails: View {
                         WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
                     }
                 } header: {
-                    DailyTimeEntryListSectionHeader(timeEntries: dayGroup.entries, extraDuration: extraForHeader)
+                    HStack {
+                        Text(dayGroup.id.formatted(date: .complete, time: .omitted))
+                        Spacer()
+                        if let day = week.days.first(where: { $0.id == dayGroup.id }) {
+                            Text(Formatting.timeIntervalFormatter.string(from: day.worked) ?? "")
+                        }
+                    }
                 }
             }
         }
-        .navigationTitle("\(Formatting.yearlessDateformatter.string(from: payPeriod.lowerBound)) - \(Formatting.yearlessDateformatter.string(from: payPeriod.upperBound))")
+        .navigationTitle(title(for: payPeriod))
         .onAppear {
             clock.refresh(at: dateProvider.now)
         }
@@ -80,6 +80,11 @@ struct PayPeriodDetails: View {
             clock.refresh(at: dateProvider.now)
         }
         .clockErrorAlert(clock)
+    }
+
+    private func title(for dates: ClosedRange<Date>) -> String {
+        let formatter = Formatting.yearlessDateformatter
+        return "\(formatter.string(from: dates.lowerBound)) – \(formatter.string(from: dates.upperBound))"
     }
 
     private func currentRunningRow(start: Date) -> some View {
@@ -122,7 +127,7 @@ private struct CurrentRunningRow: View {
     let from = calendar.date(from: DateComponents(year: 2024, month: 9, day: 5)) ?? Date.now
     let to = calendar.date(from: DateComponents(year: 2024, month: 9, day: 12)) ?? Date.now
 
-    return PayPeriodDetails(for: from...to)
+    return PayPeriodDetails(for: from...to, workWeek: calendar)
         .modelContainer(container)
         .environment(TimeClockManager(service: TimeClockManager.actionService(context: container.mainContext)))
 }

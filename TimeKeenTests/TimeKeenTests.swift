@@ -804,6 +804,71 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(userDefaults.timesheetSchedule.range(containing: sunday), monday...(nextMonday - 1))
     }
 
+    func testDailyTotalsMatchMondayThroughSundayClockIncludingOvernightAndRunningWork() throws {
+        var device = Calendar(identifier: .gregorian)
+        device.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Toronto"))
+        device.firstWeekday = 1
+        let schedule = TimesheetSchedule(firstWeekday: 2)
+        let calendar = schedule.workWeek(in: device)
+        // Sunday is 23 hours long. The following Monday must remain outside the sheet.
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 2)))
+        let sunday = try XCTUnwrap(calendar.date(byAdding: .day, value: 6, to: monday))
+        let nextMonday = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: monday))
+        let overnight = TimeEntry(from: monday - 3600, to: monday + 3600)
+        overnight.breaks = [BreakEntry(start: monday - 900, end: monday + 900)]
+        let entries = [
+            overnight,
+            TimeEntry(from: monday + 8 * 3600, to: monday + 12 * 3600),
+            TimeEntry(from: monday + 13 * 3600, to: monday + 17 * 3600),
+            TimeEntry(from: sunday - 1800, to: sunday + 900),
+            TimeEntry(from: nextMonday, to: nextMonday + 3600)
+        ]
+        let now = nextMonday - 900
+        let service = makeService()
+        _ = try service.clockIn(at: now - 1800).get()
+        let clock = service.loadSnapshot(now: now)
+        let progress = WeeklyProgress(containing: now, entries: entries, targetMinutes: 2400,
+                                      clock: clock, calendar: calendar)
+        let sheet = schedule.range(containing: now, calendar: device)
+        XCTAssertEqual(TimesheetWeek.ranges(in: sheet, calendar: calendar), [progress.week.start...(progress.week.end - 1)])
+        let week = TimesheetWeek(range: sheet, entries: entries, clock: clock, now: now, calendar: calendar)
+        XCTAssertEqual(week.days.map(\.id), (0..<7).map { calendar.date(byAdding: .day, value: $0, to: monday)! })
+        XCTAssertEqual(week.days.map { $0.worked / 60 }, [525, 0, 0, 0, 0, 30, 45])
+        XCTAssertEqual(week.sessions.flatMap(\.entries).count, 4)
+        XCTAssertEqual(week.runningStart, now - 1800)
+        XCTAssertEqual(week.days.last?.worked, progress.today)
+        XCTAssertEqual(week.total, progress.worked)
+        XCTAssertEqual(week.total / 3600, 10)
+        XCTAssertFalse(week.hasRoundingDifference)
+    }
+
+    func testDecimalTotalUsesWorkedMinutesBeforeRoundingEachDay() throws {
+        let calendar = Calendar(identifier: .iso8601)
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 9, day: 9)))
+        let range = TimesheetSchedule().range(containing: monday, calendar: calendar)
+        let entries = (0..<3).map { offset in
+            let date = calendar.date(byAdding: .day, value: offset, to: monday)!
+            return TimeEntry(from: date, to: date + 5 * 60)
+        }
+        let week = TimesheetWeek(range: range, entries: entries, clock: nil, now: monday, calendar: calendar)
+        XCTAssertEqual(week.days.map { $0.worked.timesheetHundredths }, [8, 8, 8, 0, 0, 0, 0])
+        XCTAssertEqual(week.total, 15 * 60)
+        XCTAssertEqual(week.total.timesheetHundredths, 25)
+        XCTAssertTrue(week.hasRoundingDifference)
+    }
+
+    func testTimesheetWeeksRespectConfiguredStartAndPartialMonthBoundaries() throws {
+        let schedule = TimesheetSchedule(frequency: .Monthly, firstWeekday: 4)
+        let calendar = schedule.workWeek(in: Calendar(identifier: .gregorian))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 9, day: 11)))
+        let sheet = schedule.range(containing: now, calendar: calendar)
+        let ranges = TimesheetWeek.ranges(in: sheet, calendar: calendar)
+        let weeks = ranges.map { TimesheetWeek(range: $0, entries: [], clock: nil, now: now, calendar: calendar) }
+        XCTAssertEqual(weeks.map { $0.days.count }, [3, 7, 7, 7, 6])
+        XCTAssertEqual(weeks.flatMap(\.days).map { calendar.component(.day, from: $0.id) }, Array(1...30))
+        XCTAssertTrue(weeks.allSatisfy { $0.total == 0 })
+    }
+
     func testWorkWeekUsesConfiguredWeekdayOnlyForWeekBasedSchedules() throws {
         var device = Calendar(identifier: .gregorian)
         device.firstWeekday = 1
@@ -959,6 +1024,11 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(current.remaining, 15 * 60)
         XCTAssertEqual(current.overTarget, 0)
         XCTAssertEqual(previous.worked + current.worked, entries.totalOnTheClock)
+
+        let history = [overnight].group(by: TimesheetSchedule(firstWeekday: 2), calendar: calendar)
+        XCTAssertEqual(history.map(\.range.lowerBound), [midnight, previous.week.start])
+        XCTAssertEqual(history.map(\.worked), [2700, 2700])
+        XCTAssertEqual(history.reduce(0) { $0 + $1.worked }, overnight.onTheClock)
     }
 
     func testTwoSessionsOnTheSameDayTotalEightHours() throws {

@@ -50,7 +50,7 @@ struct ContentView: View {
                     PayPeriodList(schedule: schedule)
                 }
                 .navigationDestination(for: PayPeriod.self) { payPeriod in
-                    PayPeriodDetails(for: payPeriod.range)
+                    PayPeriodDetails(for: payPeriod.range, workWeek: workWeek)
                 }
                 .navigationDestination(for: TimeEntry.self) { timeEntry in
                     TimeEntryDetails(for: timeEntry)
@@ -60,7 +60,7 @@ struct ContentView: View {
                 }
                 .sheet(item: $payPeriod) { payPeriod in
                     NavigationStack {
-                        PayPeriodDetails(for: payPeriod)
+                        PayPeriodDetails(for: payPeriod, workWeek: workWeek)
                             .navigationDestination(for: TimeEntry.self) { timeEntry in
                                 TimeEntryDetails(for: timeEntry)
                             }

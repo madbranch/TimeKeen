@@ -143,6 +143,16 @@
         }
       }
     },
+    "%@ decimal hours" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heures décimales"
+          }
+        }
+      }
+    },
     "%@ left" : {
       "localizations" : {
         "fr" : {
@@ -430,12 +440,42 @@
         }
       }
     },
+    "Daily decimal hours are rounded. The total uses the full minutes worked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les heures décimales de chaque jour sont arrondies. Le total tient compte de toutes les minutes travaillées."
+          }
+        }
+      }
+    },
+    "Day" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour"
+          }
+        }
+      }
+    },
     "Day %lld" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jour %lld"
+          }
+        }
+      }
+    },
+    "Decimal hours" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heures décimales"
           }
         }
       }
@@ -1072,6 +1112,16 @@
         }
       }
     },
+    "Total" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "fr" : {
@@ -1108,6 +1158,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À synchroniser"
+          }
+        }
+      }
+    },
+    "Week" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine"
           }
         }
       }
