@@ -2,6 +2,27 @@ import XCTest
 
 @MainActor
 final class TimeKeenUITests: XCTestCase {
+    func testWeeklyTargetPersistsIndependentlyOfPaySchedule() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
+        app.launch()
+
+        app.buttons["Settings"].tap()
+        let target = app.steppers["WeeklyTargetStepper"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertEqual(target.value as? String, "40 hr")
+        target.buttons["WeeklyTargetStepper-Decrement"].tap()
+        XCTAssertEqual(target.value as? String, "39 hr, 45 min")
+        app.buttons["Schedule, Weekly"].tap()
+        app.buttons["Monthly"].tap()
+        app.buttons["Done"].tap()
+
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Schedule, Monthly"].waitForExistence(timeout: 5))
+        XCTAssertEqual(target.value as? String, "39 hr, 45 min")
+    }
+
     func testFrenchClockActionsAndEntryLabels() {
         continueAfterFailure = false
         let app = XCUIApplication()

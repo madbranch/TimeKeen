@@ -715,6 +715,58 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertThrowsError(try service.editEnd(of: last, from: corrected, to: original))
     }
 
+    func testFiveEightHourDaysMeetDefaultWeeklyTarget() throws {
+        let calendar = Calendar(identifier: .iso8601)
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 8)))
+        let entries = try (0..<5).map { day in
+            let start = try XCTUnwrap(calendar.date(byAdding: .day, value: day, to: monday))
+            return TimeEntry(from: start, to: start + 8 * 3600)
+        }
+        let progress = WeeklyProgress(containing: monday, entries: entries,
+                                      targetMinutes: userDefaults.weeklyTargetMinutes, calendar: calendar)
+        XCTAssertEqual(progress.target, 40 * 3600)
+        XCTAssertEqual(progress.worked, progress.target)
+        XCTAssertEqual(progress.remaining, 0)
+        XCTAssertEqual(progress.overTarget, 0)
+    }
+
+    func testCustomWeeklyTargetSurvivesPayPeriodChangeAndCountsExcess() throws {
+        userDefaults.weeklyTargetMinutes = 7 * 60 + 30
+        userDefaults.set(PayPeriodSchedule.Monthly.rawValue, forKey: SharedData.Keys.payPeriodSchedule.rawValue)
+        userDefaults.endOfLastPayPeriod = makeDate(hour: 0, minute: 0)
+
+        let reopened = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let entry = TimeEntry(from: makeDate(hour: 8, minute: 0), to: makeDate(hour: 17, minute: 0))
+        entry.breaks = [BreakEntry(start: makeDate(hour: 12, minute: 0), end: makeDate(hour: 13, minute: 0))]
+        let progress = WeeklyProgress(containing: entry.end, entries: [entry], targetMinutes: reopened.weeklyTargetMinutes)
+        XCTAssertEqual(progress.worked, 8 * 3600)
+        XCTAssertEqual(progress.remaining, 0)
+        XCTAssertEqual(progress.overTarget, 30 * 60)
+    }
+
+    func testWeeklyBoundarySplitsWorkAndLegacyDeductionsAtLocalMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Toronto"))
+        calendar.firstWeekday = 2 // Monday
+        // The preceding week is one hour shorter because daylight saving time began on Sunday.
+        let midnight = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 9)))
+        let overnight = TimeEntry(from: midnight - 3600, to: midnight + 3600)
+        overnight.breaks = [BreakEntry(start: midnight - 900, end: midnight + 900)]
+        let entries = [
+            TimeEntry(from: midnight - 3 * 3600, to: midnight - 3600),
+            overnight,
+            TimeEntry(from: midnight + 3600, to: midnight + 2 * 3600)
+        ]
+        let previous = WeeklyProgress(containing: midnight - 1, entries: entries, targetMinutes: 120, calendar: calendar)
+        let current = WeeklyProgress(containing: midnight, entries: entries, targetMinutes: 120, calendar: calendar)
+        XCTAssertEqual(previous.week.end, midnight)
+        XCTAssertEqual(current.week.start, midnight)
+        XCTAssertEqual(previous.overTarget, 45 * 60)
+        XCTAssertEqual(current.remaining, 15 * 60)
+        XCTAssertEqual(current.overTarget, 0)
+        XCTAssertEqual(previous.worked + current.worked, entries.totalOnTheClock)
+    }
+
     func testTwoSessionsOnTheSameDayTotalEightHours() throws {
         var entries = [TimeEntry]()
         let service = makeService { entries.append($0) }

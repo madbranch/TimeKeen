@@ -46,7 +46,7 @@ One-tap clocking is still under evaluation during everyday use.
 
 ### 3. Show the working week
 
-- [ ] Add a configurable weekly target independent of pay periods. Test a 40-hour week, a week boundary and hours over target.
+- [x] Add a configurable weekly target independent of pay periods. Test a 40-hour week, a week boundary and hours over target.
 - [ ] Show today’s total, weekly progress and hours remaining or over target, including a running session. Make the first launch useful before any time is recorded.
 - [ ] Show daily totals for manual timesheet entry in hours and minutes and decimal hours. Verify that the days add up to the week.
 - [ ] Show today’s total and weekly progress in the Watch app. Keep the clock action reachable without scrolling. Verify totals after a session completed on either device.

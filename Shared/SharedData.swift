@@ -1,10 +1,17 @@
 import Foundation
 
+enum WeeklyTarget {
+    static let defaultMinutes = 40 * 60
+    static let stepMinutes = 15
+    static let minuteRange = stepMinutes...(7 * 24 * 60)
+}
+
 class SharedData {
     static var userDefaults: UserDefaults? { UserDefaults(suiteName: "group.com.timekeen.maingroup") }
     
     enum Keys: String, CaseIterable {
         case minuteInterval = "MinuteInterval"
+        case weeklyTargetMinutes = "WeeklyTargetMinutes"
         case payPeriodSchedule = "PayPeriodSchedule"
         case endOfLastPayPeriod = "EndOfLastPayPeriod"
         case breaks = "Breaks"

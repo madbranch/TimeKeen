@@ -27,6 +27,16 @@ extension UserDefaults {
         }
     }
     
+    var weeklyTargetMinutes: Int {
+        get {
+            let minutes = integer(forKey: SharedData.Keys.weeklyTargetMinutes.rawValue)
+            return WeeklyTarget.minuteRange.contains(minutes) ? minutes : WeeklyTarget.defaultMinutes
+        }
+        set {
+            set(newValue, forKey: SharedData.Keys.weeklyTargetMinutes.rawValue)
+        }
+    }
+
     var payPeriodSchedule: PayPeriodSchedule {
         get {
             return self.object(forKey: SharedData.Keys.payPeriodSchedule.rawValue) as? PayPeriodSchedule ?? .Weekly

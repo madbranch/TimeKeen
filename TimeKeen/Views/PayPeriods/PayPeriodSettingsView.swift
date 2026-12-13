@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct PayPeriodSettingsView: View {
+    @Environment(\.calendar) private var calendar
+    @AppStorage(SharedData.Keys.weeklyTargetMinutes.rawValue, store: SharedData.userDefaults)
+    private var weeklyTargetMinutes = WeeklyTarget.defaultMinutes
     
     @AppStorage(SharedData.Keys.minuteInterval.rawValue, store: SharedData.userDefaults) var minuteInterval = 15 {
         didSet {
@@ -12,6 +15,18 @@ struct PayPeriodSettingsView: View {
     
     var body: some View {
         List {
+            Section {
+                let target = Duration.seconds(weeklyTargetMinutes * 60)
+                    .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+                Stepper(value: $weeklyTargetMinutes, in: WeeklyTarget.minuteRange, step: WeeklyTarget.stepMinutes) {
+                    LabeledContent("Weekly Target", value: target)
+                }
+                .accessibilityValue(target)
+                .accessibilityIdentifier("WeeklyTargetStepper")
+            } footer: {
+                let weekday = calendar.standaloneWeekdaySymbols[calendar.firstWeekday - 1]
+                Text("Your week starts on \(weekday), regardless of your pay period.")
+            }
             Section {
                 Picker("Minute Interval", selection: $minuteInterval) {
                     Text("1 minute").tag(1)

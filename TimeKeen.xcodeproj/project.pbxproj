@@ -10,6 +10,8 @@
 		662269302C52DD0100E51B69 /* TimeEntryExportFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6622692F2C52DD0100E51B69 /* TimeEntryExportFormat.swift */; };
 		662294AC2C43F840005707D1 /* TimeEntryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294AB2C43F840005707D1 /* TimeEntryRow.swift */; };
 		662294B02C440196005707D1 /* TimeEntryExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294AF2C440196005707D1 /* TimeEntryExtension.swift */; };
+		77C300000000000000000002 /* WeeklyProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77C300000000000000000001 /* WeeklyProgress.swift */; };
+		77C300000000000000000003 /* WeeklyProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77C300000000000000000001 /* WeeklyProgress.swift */; };
 		662294B22C4466B1005707D1 /* TimeEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294B12C4466B1005707D1 /* TimeEntry.swift */; };
 		662294B92C46874F005707D1 /* PayPeriodList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294B82C46874F005707D1 /* PayPeriodList.swift */; };
 		662294BD2C47E904005707D1 /* PayPeriodDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294BC2C47E904005707D1 /* PayPeriodDetails.swift */; };
@@ -207,6 +209,7 @@
 		662294AA2C43DC98005707D1 /* TimeKeen.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TimeKeen.xctestplan; sourceTree = "<group>"; };
 		662294AB2C43F840005707D1 /* TimeEntryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntryRow.swift; sourceTree = "<group>"; };
 		662294AF2C440196005707D1 /* TimeEntryExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntryExtension.swift; sourceTree = "<group>"; };
+		77C300000000000000000001 /* WeeklyProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyProgress.swift; sourceTree = "<group>"; };
 		662294B12C4466B1005707D1 /* TimeEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntry.swift; sourceTree = "<group>"; };
 		662294B82C46874F005707D1 /* PayPeriodList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayPeriodList.swift; sourceTree = "<group>"; };
 		662294BC2C47E904005707D1 /* PayPeriodDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayPeriodDetails.swift; sourceTree = "<group>"; };
@@ -384,6 +387,7 @@
 				66D2335B2D56AE0F00F9B0CD /* TimeCategory.swift */,
 				662294B12C4466B1005707D1 /* TimeEntry.swift */,
 				662294AF2C440196005707D1 /* TimeEntryExtension.swift */,
+				77C300000000000000000001 /* WeeklyProgress.swift */,
 				66411CE72C4E907B0050FDFB /* UserDefaultsExtension.swift */,
 				66D2C5A52C8C54D4004C145D /* DateProvider.swift */,
 				66D2C5A72C8C550A004C145D /* QuickActionProvider.swift */,
@@ -819,6 +823,7 @@
 				664113412CD64E620065E014 /* DateExtension.swift in Sources */,
 				6641133C2CD64DD60065E014 /* BreakEntry.swift in Sources */,
 				667EE8152D1AE05000BE3614 /* TimeEntryExtension.swift in Sources */,
+				77C300000000000000000003 /* WeeklyProgress.swift in Sources */,
 				667EE8142D1ADA2500BE3614 /* PayPeriod.swift in Sources */,
 				664113442CD7A1F90065E014 /* QuickActionProvider.swift in Sources */,
 				77A100000000000000000118 /* TimeClockSnapshot.swift in Sources */,
@@ -890,6 +895,7 @@
 				66411CE82C4E907B0050FDFB /* UserDefaultsExtension.swift in Sources */,
 				667120402C714DCC0017811E /* PayPeriodRow.swift in Sources */,
 				662294B02C440196005707D1 /* TimeEntryExtension.swift in Sources */,
+				77C300000000000000000002 /* WeeklyProgress.swift in Sources */,
 				6687E7A72C89C44900D03D4A /* Previewing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

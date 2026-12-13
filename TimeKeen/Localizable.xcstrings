@@ -932,6 +932,16 @@
         }
       }
     },
+    "Weekly Target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif hebdomadaire"
+          }
+        }
+      }
+    },
     "When" : {
       "localizations" : {
         "fr" : {
@@ -984,6 +994,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Travaillé **%1$@** depuis %2$@"
+          }
+        }
+      }
+    },
+    "Your week starts on %@, regardless of your pay period." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La semaine commence le %@, quelle que soit la période de paie."
           }
         }
       }
