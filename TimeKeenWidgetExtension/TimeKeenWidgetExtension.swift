@@ -27,10 +27,7 @@ struct Provider: TimelineProvider {
         let now = Date.now
         let snapshot = TimeClockActionService(userDefaults: userDefaults).loadSnapshot(now: now)
         let timerStart = snapshot.clockInState == .clockedInWorking ? now - snapshot.clockInDuration : nil
-        let payPeriodSchedule = userDefaults.payPeriodSchedule
-        let endOfLastPayPeriod = userDefaults.endOfLastPayPeriod
-        let payPeriod = now.getPayPeriod(schedule: payPeriodSchedule, periodEnd: endOfLastPayPeriod)
-        
+        let payPeriod = userDefaults.timesheetSchedule.range(containing: now)
         // We fetch data from SwiftData
         let fetchDescriptor = FetchDescriptor(predicate: #Predicate<TimeEntry> { timeEntry in
             return timeEntry.start >= payPeriod.lowerBound && timeEntry.start <= payPeriod.upperBound

@@ -32,7 +32,7 @@ final class TimeKeenUISnapshots: XCTestCase {
         XCTAssertTrue(clockIn.waitForExistence(timeout: 5))
         snapshot("03ClockedOut")
 
-        app.staticTexts["OnTheClockViewButton"].tap()
+        app.buttons["OnTheClockViewButton"].tap()
         let done = app.buttons["CurrentTimeSheetDoneButton"]
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         snapshot("04CurrentTimeSheet")

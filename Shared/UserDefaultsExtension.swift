@@ -37,15 +37,38 @@ extension UserDefaults {
         }
     }
 
-    var payPeriodSchedule: PayPeriodSchedule {
+    var timesheetSchedule: TimesheetSchedule {
         get {
-            return self.object(forKey: SharedData.Keys.payPeriodSchedule.rawValue) as? PayPeriodSchedule ?? .Weekly
+            if let data = data(forKey: SharedData.Keys.timesheetSchedule.rawValue),
+               let saved = try? JSONDecoder().decode(TimesheetSchedule.self, from: data) {
+                return saved
+            }
+
+            // Existing installs stored a frequency and a date marking the last
+            // day of a timesheet. Preserve those keys for older builds.
+            let raw = string(forKey: SharedData.Keys.payPeriodSchedule.rawValue)
+            let frequency = raw.flatMap(PayPeriodSchedule.init(rawValue:)) ?? .Weekly
+            let calendar = Calendar.current
+            let end = endOfLastPayPeriod
+            let week = frequency.workWeekCalendar(periodEnd: end, calendar: calendar)
+            var schedule = TimesheetSchedule(frequency: frequency, firstWeekday: week.firstWeekday)
+            switch frequency {
+            case .Biweekly, .EveryFourWeeks:
+                schedule.cycleStart = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end))!
+            case .Monthly:
+                schedule.monthlyEndDay = calendar.component(.day, from: end)
+            case .Weekly, .FirstAndSixteenth:
+                break
+            }
+            return schedule
         }
-        set(newPayPeriodSchedule) {
-            self.set(newPayPeriodSchedule, forKey: SharedData.Keys.payPeriodSchedule.rawValue)
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                set(data, forKey: SharedData.Keys.timesheetSchedule.rawValue)
+            }
         }
     }
-    
+
     var endOfLastPayPeriod: Date {
         get {
             return self.date(forKey: SharedData.Keys.endOfLastPayPeriod.rawValue) ?? Calendar.current.date(from: DateComponents(year: 2024, month: 07, day: 21))!

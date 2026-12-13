@@ -14,6 +14,8 @@ Resume any **In progress** task first. Otherwise, take the first unchecked task 
 
 - **Clock In and Clock Out are the only actions for tracking time.** Clock out for an interruption and back in when work resumes. Remove break controls and preserve previously recorded hours.
 - **The day can have many sessions.** Show the accumulated time for today and the week. Keep the current session visible without making it the only measure of progress.
+- **Group hours by the dates covered by each timesheet.** Someone who submits a weekly timesheet and gets paid every two weeks needs only the weekly schedule. Leave the employer’s payroll schedule out of setup.
+- **Keep weekly progress aligned with the timesheet.** Choose the timesheet frequency, start of the work week and weekly target together. A Monday start includes Sunday. The target applies to each week even when a timesheet covers several weeks.
 - **Keep rounding configurable.** The usual workflow uses the nearest 15 minutes. If the start and end round to the same time, count one full interval.
 - **Use the iPhone to manage sessions and review the week.** Let people correct a late tap directly on the phone’s clock screen without a deadline. Keep older sessions editable in the timesheet.
 - **Make the Watch a primary way to clock in and out.** A full session should be possible with the phone put away or out of reach. Keep one prominent action visible alongside the current status. Daily and weekly progress come second.
@@ -46,9 +48,10 @@ One-tap clocking is still under evaluation during everyday use.
 
 ### 3. Show the working week
 
-- [x] Add a configurable weekly target independent of pay periods. Test a 40-hour week, a week boundary and hours over target.
-- [ ] Show today’s total, weekly progress and hours remaining or over target, including a running session. Make the first launch useful before any time is recorded.
-- [ ] Show daily totals for manual timesheet entry in hours and minutes and decimal hours. Verify that the days add up to the week.
+- [x] Add a configurable weekly target independent of timesheet length. Test a 40-hour week, a week boundary and hours over target.
+- [x] Show today’s total, weekly progress and hours remaining or over target, including a running session. Make the first launch useful before any time is recorded.
+- [x] Group frequency, week start and weekly target under Timesheet. Preserve existing settings and use the same dates for history and export.
+- [ ] Show daily totals for manual timesheet entry in hours and minutes and decimal hours. Verify that the days add up to the week and that a Monday–Sunday timesheet matches the dates on the clock.
 - [ ] Show today’s total and weekly progress in the Watch app. Keep the clock action reachable without scrolling. Verify totals after a session completed on either device.
 - [ ] Show weekly progress in the iPhone Home Screen widget. Verify it reflects sessions completed on either device and corrections made on the phone.
 

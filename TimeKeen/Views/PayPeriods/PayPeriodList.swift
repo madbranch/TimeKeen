@@ -3,13 +3,14 @@ import SwiftData
 import StoreKit
 
 struct PayPeriodList: View {
-    @AppStorage(SharedData.Keys.payPeriodSchedule.rawValue, store: SharedData.userDefaults) var payPeriodSchedule = PayPeriodSchedule.Weekly
-    @AppStorage(SharedData.Keys.endOfLastPayPeriod.rawValue, store: SharedData.userDefaults) var endOfLastPayPeriod = Calendar.current.date(from: DateComponents(year: 2024, month: 07, day: 21))!
+    let schedule: TimesheetSchedule
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dateProvider) private var dateProvider
     @Query(sort: \TimeEntry.start, order: .reverse) var allTimeEntries: [TimeEntry]
     @State private var isPresentingShareSheet = false
     
     var body: some View {
-        List(allTimeEntries.group(by: payPeriodSchedule, ending: endOfLastPayPeriod)) { payPeriod in
+        List(allTimeEntries.group(by: schedule, calendar: calendar)) { payPeriod in
             NavigationLink(value: payPeriod) {
                 PayPeriodRow(payPeriod: payPeriod)
             }
@@ -35,12 +36,12 @@ struct PayPeriodList: View {
         .sheet(isPresented: $isPresentingShareSheet) {
             timeEntrySharingSheet
         }
-        .navigationTitle("Time Sheets")
+        .navigationTitle("Timesheets")
     }
     
     var timeEntrySharingSheet: some View {
         NavigationStack {
-            TimeEntrySharingView(timeEntries: allTimeEntries, defaultRange: (allTimeEntries.first?.start ?? Date.now).getPayPeriod(schedule: payPeriodSchedule, periodEnd: endOfLastPayPeriod))
+            TimeEntrySharingView(timeEntries: allTimeEntries, defaultRange: schedule.range(containing: allTimeEntries.first?.start ?? dateProvider.now, calendar: calendar))
                 .navigationTitle("Export")
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

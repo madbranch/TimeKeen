@@ -715,6 +715,197 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertThrowsError(try service.editEnd(of: last, from: corrected, to: original))
     }
 
+    func testFirstLaunchAndRoundedFutureStartShowZeroProgressUntilWorkBegins() throws {
+        let service = makeService()
+        let now = makeDate(hour: 9, minute: 41)
+        func progress(at date: Date) -> WeeklyProgress {
+            WeeklyProgress(containing: date, entries: [], targetMinutes: userDefaults.weeklyTargetMinutes,
+                           clock: service.loadSnapshot(now: date))
+        }
+
+        let empty = progress(at: now)
+        XCTAssertEqual(empty.today, 0)
+        XCTAssertEqual(empty.worked, 0)
+        XCTAssertEqual(empty.remaining, 40 * 3600)
+        XCTAssertEqual(empty.overTarget, 0)
+
+        let start = try service.clockIn(at: now).get().effectiveDate
+        XCTAssertGreaterThan(start, now)
+        XCTAssertEqual(progress(at: now).today, 0)
+        XCTAssertEqual(progress(at: now).remaining, empty.remaining)
+        XCTAssertEqual(progress(at: start + 60).today, 60)
+        XCTAssertEqual(progress(at: start + 60).remaining, empty.remaining - 60)
+    }
+
+    func testProgressCountsRunningSessionOnceAcrossCorrectionsAndClockOut() throws {
+        var entries = [TimeEntry]()
+        let service = makeService { entries.append($0) }
+        let now = makeDate(hour: 17, minute: 0)
+        func progress() -> WeeklyProgress {
+            WeeklyProgress(containing: now, entries: entries, targetMinutes: 8 * 60,
+                           clock: service.loadSnapshot(now: now))
+        }
+        _ = try service.clockIn(at: makeDate(hour: 8, minute: 0)).get()
+        _ = try service.clockOut(at: makeDate(hour: 12, minute: 0)).get()
+        let start = try service.clockIn(at: makeDate(hour: 13, minute: 0)).get().effectiveDate
+        XCTAssertEqual(progress().today, 8 * 3600)
+        XCTAssertEqual(progress().remaining, 0)
+        XCTAssertEqual(progress().overTarget, 0)
+
+        try service.editStart(from: start, to: start - 900, now: now).get()
+        let running = progress()
+        XCTAssertEqual(running.today, 8 * 3600 + 900)
+        XCTAssertEqual(running.overTarget, 900)
+        _ = try service.clockOut(at: now).get()
+        XCTAssertEqual(progress().today, running.today)
+        XCTAssertEqual(progress().worked, running.worked)
+    }
+
+    func testWeeklyFetchIncludesOvernightWorkButExcludesAdjacentSessions() throws {
+        let context = ModelContext(Previewing.modelContainer)
+        let now = makeDate(hour: 9, minute: 0)
+        let week = try XCTUnwrap(Calendar.current.dateInterval(of: .weekOfYear, for: now))
+        context.insert(TimeEntry(from: week.start - 7200, to: week.start))
+        context.insert(TimeEntry(from: week.start - 3600, to: week.start + 1800))
+        context.insert(TimeEntry(from: week.end, to: week.end + 3600))
+        try context.save()
+
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>(predicate: TimeEntry.overlapping(week)))
+        XCTAssertEqual(entries.count, 1)
+        let progress = WeeklyProgress(containing: week.start + 3600, entries: entries, targetMinutes: 60)
+        XCTAssertEqual(progress.today, 1800)
+        XCTAssertEqual(progress.remaining, 1800)
+    }
+
+    func testSundayPeriodEndKeepsSundayWithPriorMondayOnSundayFirstDevice() throws {
+        var device = Calendar.current
+        device.firstWeekday = 1
+        let monday = try XCTUnwrap(device.date(from: DateComponents(year: 2026, month: 12, day: 7)))
+        let sunday = try XCTUnwrap(device.date(byAdding: .day, value: 6, to: monday))
+        let nextMonday = try XCTUnwrap(device.date(byAdding: .day, value: 7, to: monday))
+        let periodEnd = try XCTUnwrap(device.date(from: DateComponents(year: 2024, month: 7, day: 21)))
+        let calendar = PayPeriodSchedule.Weekly.workWeekCalendar(periodEnd: periodEnd, calendar: device)
+        let entries = [
+            TimeEntry(from: monday, to: monday + 8 * 3600),
+            TimeEntry(from: sunday, to: sunday + 3600),
+            TimeEntry(from: nextMonday, to: nextMonday + 1800)
+        ]
+
+        let previous = WeeklyProgress(containing: nextMonday - 1, entries: entries, targetMinutes: 600, calendar: calendar)
+        let current = WeeklyProgress(containing: nextMonday, entries: entries, targetMinutes: 600, calendar: calendar)
+        XCTAssertEqual(previous.week.start, monday)
+        XCTAssertEqual(previous.week.end, nextMonday)
+        XCTAssertEqual(previous.today, 3600)
+        XCTAssertEqual(previous.worked, 9 * 3600)
+        XCTAssertEqual(previous.remaining, 3600)
+        XCTAssertEqual(current.week.start, nextMonday)
+        XCTAssertEqual(current.worked, 1800)
+        userDefaults.endOfLastPayPeriod = periodEnd
+        XCTAssertEqual(userDefaults.timesheetSchedule.range(containing: sunday), monday...(nextMonday - 1))
+    }
+
+    func testWorkWeekUsesConfiguredWeekdayOnlyForWeekBasedSchedules() throws {
+        var device = Calendar(identifier: .gregorian)
+        device.firstWeekday = 1
+        let friday = try XCTUnwrap(device.date(from: DateComponents(year: 2026, month: 12, day: 11)))
+        for schedule in [PayPeriodSchedule.Weekly, .Biweekly, .EveryFourWeeks] {
+            let calendar = schedule.workWeekCalendar(periodEnd: friday, calendar: device)
+            XCTAssertEqual(calendar.firstWeekday, 7) // Saturday
+        }
+        for schedule in [PayPeriodSchedule.Monthly, .FirstAndSixteenth] {
+            XCTAssertEqual(schedule.workWeekCalendar(periodEnd: friday, calendar: device).firstWeekday, 1)
+        }
+    }
+
+    func testTimesheetSettingsReadOlderFormatsAndPersistNewChoices() throws {
+        let calendar = Calendar.current
+        let tuesday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 7, day: 23)))
+        userDefaults.set(tuesday.rawValue, forKey: SharedData.Keys.endOfLastPayPeriod.rawValue)
+        userDefaults.weeklyTargetMinutes = 37 * 60 + 30
+        XCTAssertEqual(userDefaults.timesheetSchedule.firstWeekday, 4)
+
+        userDefaults.set("Biweekly", forKey: SharedData.Keys.payPeriodSchedule.rawValue)
+        var schedule = userDefaults.timesheetSchedule
+        XCTAssertEqual(schedule.frequency, .Biweekly)
+        XCTAssertEqual(schedule.firstWeekday, 4)
+        XCTAssertEqual(schedule.cycleStart, calendar.date(byAdding: .day, value: 1, to: tuesday))
+        userDefaults.set("Monthly", forKey: SharedData.Keys.payPeriodSchedule.rawValue)
+        XCTAssertEqual(userDefaults.timesheetSchedule.monthlyEndDay, 23)
+
+        schedule.frequency = .Monthly
+        schedule.firstWeekday = 2
+        schedule.monthlyEndDay = 15
+        userDefaults.timesheetSchedule = schedule
+        let reopened = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        XCTAssertEqual(reopened.timesheetSchedule, schedule)
+        XCTAssertEqual(reopened.weeklyTargetMinutes, 37 * 60 + 30)
+        XCTAssertEqual(reopened.endOfLastPayPeriod, tuesday)
+    }
+
+    func testLongerTimesheetsIncludeWholeWeeksBeforeAndAfterChosenStart() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Toronto"))
+        // The preceding cycle spans the daylight saving change.
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 9)))
+        for (frequency, days) in [(PayPeriodSchedule.Biweekly, 14), (.EveryFourWeeks, 28)] {
+            var schedule = TimesheetSchedule(frequency: frequency)
+            schedule.setCycleStart(monday + 9 * 3600, calendar: calendar)
+            let previous = try XCTUnwrap(calendar.date(byAdding: .day, value: -days, to: monday))
+            let next = try XCTUnwrap(calendar.date(byAdding: .day, value: days, to: monday))
+            XCTAssertEqual(schedule.range(containing: monday - 1, calendar: calendar), previous...(monday - 1))
+            XCTAssertEqual(schedule.range(containing: monday, calendar: calendar), monday...(next - 1))
+            XCTAssertEqual(schedule.range(containing: next - 1, calendar: calendar), monday...(next - 1))
+            XCTAssertEqual(schedule.range(containing: next, calendar: calendar).lowerBound, next)
+            let entries = [TimeEntry(from: next - 3600, to: next), TimeEntry(from: monday, to: monday + 3600),
+                           TimeEntry(from: monday - 3600, to: monday)]
+            let history = entries.group(by: schedule, calendar: calendar)
+            XCTAssertEqual(history.map(\.timeEntries.count), [2, 1])
+            XCTAssertEqual(history.first?.range, schedule.range(containing: next - 3600, calendar: calendar))
+            let week = WeeklyProgress(containing: next - 1, entries: entries, targetMinutes: 2400,
+                                      calendar: schedule.workWeek(in: calendar))
+            XCTAssertEqual(week.worked, 3600)
+        }
+    }
+
+    func testMonthlyAndTwiceMonthlyRangesIncludeTheEntireLastDay() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func date(_ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2024, month: month, day: day))!
+        }
+        var schedule = TimesheetSchedule(frequency: .Monthly)
+        let februaryEnd = date(3, 1) - 1
+        XCTAssertEqual(schedule.range(containing: februaryEnd, calendar: calendar), date(2, 1)...februaryEnd)
+        schedule.monthlyEndDay = 30
+        XCTAssertEqual(schedule.range(containing: februaryEnd, calendar: calendar), date(1, 31)...februaryEnd)
+        XCTAssertEqual(schedule.range(containing: date(3, 1), calendar: calendar), date(3, 1)...(date(3, 31) - 1))
+        schedule.frequency = .FirstAndSixteenth
+        let firstEnd = date(2, 16) - 1
+        XCTAssertEqual(schedule.range(containing: firstEnd, calendar: calendar), date(2, 1)...firstEnd)
+        XCTAssertEqual(schedule.range(containing: date(2, 16), calendar: calendar), date(2, 16)...februaryEnd)
+    }
+
+    func testRunningLegacySessionSplitsAtBothWeekAndDayBoundaries() throws {
+        let monday = makeDate(hour: 0, minute: 0)
+        let service = makeService()
+        _ = try service.clockIn(at: monday - 3600).get()
+        userDefaults.breaks = [BreakEntry(start: monday - 900, end: monday + 900)]
+        var device = Calendar.current
+        device.firstWeekday = 1
+        let calendar = PayPeriodSchedule.Weekly.workWeekCalendar(periodEnd: monday - 3600, calendar: device)
+        func progress(at date: Date) -> WeeklyProgress {
+            WeeklyProgress(containing: date, entries: [], targetMinutes: 40 * 60,
+                           clock: service.loadSnapshot(now: date), calendar: calendar)
+        }
+
+        let firstHour = progress(at: monday + 3600)
+        XCTAssertEqual(firstHour.today, 45 * 60)
+        XCTAssertEqual(firstHour.worked, 45 * 60)
+        let tuesday = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: monday))
+        let nextDay = progress(at: tuesday + 1800)
+        XCTAssertEqual(nextDay.today, 1800)
+        XCTAssertEqual(nextDay.worked, tuesday.timeIntervalSince(monday) - 900 + 1800)
+    }
+
     func testFiveEightHourDaysMeetDefaultWeeklyTarget() throws {
         let calendar = Calendar(identifier: .iso8601)
         let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 8)))
@@ -725,6 +916,7 @@ final class TimeKeenTests: XCTestCase {
         let progress = WeeklyProgress(containing: monday, entries: entries,
                                       targetMinutes: userDefaults.weeklyTargetMinutes, calendar: calendar)
         XCTAssertEqual(progress.target, 40 * 3600)
+        XCTAssertEqual(progress.today, 8 * 3600)
         XCTAssertEqual(progress.worked, progress.target)
         XCTAssertEqual(progress.remaining, 0)
         XCTAssertEqual(progress.overTarget, 0)
@@ -761,6 +953,8 @@ final class TimeKeenTests: XCTestCase {
         let current = WeeklyProgress(containing: midnight, entries: entries, targetMinutes: 120, calendar: calendar)
         XCTAssertEqual(previous.week.end, midnight)
         XCTAssertEqual(current.week.start, midnight)
+        XCTAssertEqual(previous.today, 2 * 3600 + 45 * 60)
+        XCTAssertEqual(current.today, 3600 + 45 * 60)
         XCTAssertEqual(previous.overTarget, 45 * 60)
         XCTAssertEqual(current.remaining, 15 * 60)
         XCTAssertEqual(current.overTarget, 0)

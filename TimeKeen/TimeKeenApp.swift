@@ -27,8 +27,10 @@ struct TimeKeenApp: App {
             
             do {
                 try modelContainer.mainContext.transaction {
-                    for timeEntry in Previewing.someTimeEntries {
-                        modelContainer.mainContext.insert(timeEntry)
+                    if !CommandLine.arguments.contains("empty-timesheet") {
+                        for timeEntry in Previewing.someTimeEntries {
+                            modelContainer.mainContext.insert(timeEntry)
+                        }
                     }
                 }
             } catch {

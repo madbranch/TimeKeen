@@ -119,14 +119,15 @@ final class TimeClockActionService: TimeClockActionHandling {
         case .clockedInWorking:
             guard let clockInDate = userDefaults.clockInDate else { return .unavailable }
             let sinceClockIn = clockInDate.distance(to: now)
-            let legacyDuration = userDefaults.breaks?.reduce(TimeInterval.zero) { $0 + $1.interval } ?? 0
+            let legacyBreaks = userDefaults.breaks?.map(\.dateInterval) ?? []
             return TimeClockSnapshot(
                 clockInState: .clockedInWorking,
                 clockInDate: clockInDate,
-                clockInDuration: sinceClockIn - legacyDuration,
+                clockInDuration: sinceClockIn - legacyBreaks.reduce(0) { $0 + $1.duration },
                 sinceClockIn: sinceClockIn,
                 canClockIn: false,
                 canClockOut: true,
+                legacyBreaks: legacyBreaks,
                 revision: revision,
                 lastTap: lastTap
             )

@@ -1,28 +1,23 @@
 import SwiftUI
 
 struct TimeClockButton: ButtonStyle {
-    @Environment(\.isEnabled) var isEnabled
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .font(.system(.title2, design: .rounded, weight: .semibold))
+            .imageScale(.small)
+            .foregroundStyle(.white)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 64)
             .background(
-                Circle()
-                    .fill(LinearGradient(gradient: Gradient(colors: [ColorPalette.primary.color, ColorPalette.secondary.color]), startPoint: .top, endPoint: .bottom))
+                LinearGradient(colors: [ColorPalette.primary.color, Color(red: 0.06, green: 0.40, blue: 0.50)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: Capsule()
             )
-            .font(.system(.largeTitle, design: .rounded))
-            .foregroundColor(.white)
-            .contentShape(.circle)
-            .shadow(radius: 10)
-            .opacity(configuration.isPressed ? 0.5 : 1)
+            .contentShape(.capsule)
+            .shadow(color: ColorPalette.primary.color.opacity(0.18), radius: 8, y: 4)
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .saturation(isEnabled ? 1 : 0)
     }
-}
-
-#Preview {
-    Button {
-    } label: {
-        Text("Clock In")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding()
-    }
-    .buttonStyle(TimeClockButton())
 }

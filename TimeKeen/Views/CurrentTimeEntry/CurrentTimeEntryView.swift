@@ -6,74 +6,70 @@ struct CurrentTimeEntryView: View {
     @Environment(TimeClockManager.self) private var clock
     @Environment(\.dateProvider) private var dateProvider
     @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults) private var notes = ""
-    @State private var payPeriod: ClosedRange<Date> = Date.now...Date.now
-    @AppStorage(SharedData.Keys.payPeriodSchedule.rawValue, store: SharedData.userDefaults) var payPeriodSchedule = PayPeriodSchedule.Weekly
-    @AppStorage(SharedData.Keys.endOfLastPayPeriod.rawValue, store: SharedData.userDefaults) var endOfLastPayPeriod = Calendar.current.date(from: DateComponents(year: 2024, month: 07, day: 21))!
-    @FocusState private var isEditingNotes: Bool
-    let navigate: (ClosedRange<Date>) -> Void
-    private static let bigButtonPadding: CGFloat = 35
-    
-    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
+    @State private var now = Date.now
+    let workWeek: Calendar
+    let navigate: () -> Void
+    let showSettings: () -> Void
+
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    private var working: Bool { clock.snapshot.clockInState == .clockedInWorking }
+
     var body: some View {
-        VStack {
-            switch clock.snapshot.clockInState {
-            case .clockedOut:
-                Button {
-                    clock.handle(.clockIn, at: dateProvider.now)
-                } label: {
-                    Text("Clock In")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding()
-                }
-                .buttonStyle(TimeClockButton())
-                .padding(CurrentTimeEntryView.bigButtonPadding)
-                .disabled(!clock.snapshot.canClockIn)
-                .accessibilityIdentifier("ClockInButton")
-                if let id = clock.snapshot.lastClockOutID {
-                    LastClockOutButton(id: id)
-                }
-            case .clockedInWorking:
-                Text(Formatting.timeIntervalFormatter.string(from: clock.clockInDuration) ?? "")
-                    .contentTransition(.numericText(value: clock.clockInDuration))
-                    .foregroundStyle(clock.snapshot.sinceClockIn < 0 ? .secondary : .primary)
-                    .font(.system(size: 1000, design: .rounded))
-                    .minimumScaleFactor(0.005)
-                    .lineLimit(1)
-                    .frame(maxHeight: 300)
-                    .accessibilityIdentifier("ClockInDurationText")
-                if let start = clock.snapshot.clockInDate {
-                    ClockTimeButton(action: .clockIn, date: start) { original, corrected in
-                        try clock.editStart(from: original, to: corrected, now: dateProvider.now)
+        VStack(spacing: 12) {
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 20)
+                        TimeSheetOnTheClockView(now: now, calendar: workWeek, navigate: navigate,
+                                                showSettings: showSettings)
+                        Spacer(minLength: 24)
+                        sessionDetails
+                        Spacer(minLength: 20)
                     }
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                Button {
-                    clock.handle(.clockOut, at: dateProvider.now)
-                } label: {
-                    Text("Clock Out")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .padding()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .buttonStyle(TimeClockButton())
-                .padding()
-                .accessibilityIdentifier("ClockOutButton")
-                TextField("Notes", text: $notes)
-                    .padding()
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(.done)
-                    .focused($isEditingNotes)
-            case .clockedInTakingABreak:
-                Text(TimeClockActionError.unavailable.localizedDescription)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
             }
-            if !isEditingNotes || clock.snapshot.canClockIn {
-                TimeSheetOnTheClockView(payPeriod: payPeriod, clockInDuration: clock.clockInDuration)
-                    .padding()
-                    .onTapGesture {
-                        navigate(payPeriod)
+
+            if working {
+                TextField("Notes", text: $notes)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+                    .submitLabel(.done)
+            }
+
+            Button {
+                clock.handle(working ? .clockOut : .clockIn, at: dateProvider.now)
+            } label: {
+                if working {
+                    Label("Clock Out", systemImage: "stop.fill")
+                } else {
+                    Label("Clock In", systemImage: "play.fill")
+                }
+            }
+            .buttonStyle(TimeClockButton())
+            .disabled(working ? !clock.snapshot.canClockOut : !clock.snapshot.canClockIn)
+            .accessibilityIdentifier(working ? "ClockOutButton" : "ClockInButton")
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 560)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 6) {
+                    if working {
+                        Circle().frame(width: 8, height: 8)
+                        Text("Clocked in")
+                    } else {
+                        Text("Clocked out")
                     }
-                    .accessibilityIdentifier("OnTheClockViewButton")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.tint)
             }
         }
         .sensoryFeedback(trigger: clock.snapshot.clockInState) { old, new in
@@ -83,21 +79,38 @@ struct CurrentTimeEntryView: View {
             case .clockedInTakingABreak: nil
             }
         }
-        .onAppear {
-            clock.refresh(at: dateProvider.now)
-            updatePayPeriod()
-        }
-        .onReceive(timer) { _ in
-            withAnimation {
-                updatePayPeriod()
-                clock.refresh(at: dateProvider.now)
-            }
-        }
+        .onAppear { refresh() }
+        .onReceive(timer) { _ in refresh() }
         .clockErrorAlert(clock)
     }
 
-    private func updatePayPeriod() {
-        payPeriod = dateProvider.now.getPayPeriod(schedule: payPeriodSchedule, periodEnd: endOfLastPayPeriod)
+    private func refresh() {
+        now = dateProvider.now
+        clock.refresh(at: now)
+    }
+
+    @ViewBuilder
+    private var sessionDetails: some View {
+        switch clock.snapshot.clockInState {
+        case .clockedOut:
+            if let id = clock.snapshot.lastClockOutID {
+                LastClockOutButton(id: id)
+            }
+        case .clockedInWorking:
+            VStack(spacing: 2) {
+                Text("Current session · \(clock.clockInDuration.clockText)")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("ClockInDurationText")
+                if let start = clock.snapshot.clockInDate {
+                    ClockTimeButton(action: .clockIn, date: start) { original, corrected in
+                        try clock.editStart(from: original, to: corrected, now: dateProvider.now)
+                    }
+                }
+            }
+        case .clockedInTakingABreak:
+            Text(TimeClockActionError.unavailable.localizedDescription)
+        }
     }
 }
 
@@ -139,7 +152,7 @@ private struct ClockTimeButton: View {
         let formatter = today ? Formatting.startEndFormatter : Formatting.startEndWithDateFormatter
         let time = formatter.string(from: date)
         if isStart {
-            return date > now ? "Clocking in at \(time)..." : "Clocked in at \(time)"
+            return date > now ? "Clocking in at \(time)..." : "Started at \(time)"
         }
         return "Clocked out at \(time)"
     }
@@ -151,7 +164,7 @@ private struct ClockTimeButton: View {
             isEditing = true
         } label: {
             Label(label, systemImage: "pencil")
-                .padding()
+                .frame(minHeight: 44)
         }
         .accessibilityHint(Text(editTitle))
         .accessibilityIdentifier(isStart ? "EditStartButton" : "EditEndButton")

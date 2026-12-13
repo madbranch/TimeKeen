@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 enum PayPeriodListValue {
     case payPeriodList
@@ -13,8 +14,10 @@ struct ContentView: View {
     var quickActionProvider: QuickActionProvider
     @State private var path: NavigationPath = .init()
     @AppStorage(SharedData.Keys.minuteInterval.rawValue, store: SharedData.userDefaults) var minuteInterval = 15
+    @State private var schedule = (SharedData.userDefaults ?? .standard).timesheetSchedule
     @Environment(TimeClockManager.self) private var clock
     @Environment(\.dateProvider) private var dateProvider
+    @Environment(\.calendar) private var calendar
     @State private var isEditingSettings = false
     @State private var payPeriod: ClosedRange<Date>?
     
@@ -24,7 +27,12 @@ struct ContentView: View {
     
     var body: some View {
         NavigationStack(path: $path) {
-            CurrentTimeEntryView(navigate: navigate)
+            let workWeek = schedule.workWeek(in: calendar)
+            CurrentTimeEntryView(workWeek: workWeek, navigate: {
+                payPeriod = schedule.range(containing: dateProvider.now, calendar: calendar)
+            }, showSettings: {
+                isEditingSettings = true
+            })
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Settings", systemImage: "gear") {
@@ -33,13 +41,13 @@ struct ContentView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink(value: PayPeriodListValue.payPeriodList, label: {
-                            Label("Time Sheets", systemImage: "list.bullet.rectangle")
+                            Label("Timesheets", systemImage: "list.bullet.rectangle")
                         })
                         .accessibilityIdentifier("TimeSheetsButton")
                     }
                 }
                 .navigationDestination(for: PayPeriodListValue.self) { _ in
-                    PayPeriodList()
+                    PayPeriodList(schedule: schedule)
                 }
                 .navigationDestination(for: PayPeriod.self) { payPeriod in
                     PayPeriodDetails(for: payPeriod.range)
@@ -48,7 +56,7 @@ struct ContentView: View {
                     TimeEntryDetails(for: timeEntry)
                 }
                 .sheet(isPresented: $isEditingSettings) {
-                    PayPeriodSettingsSheet()
+                    PayPeriodSettingsSheet(schedule: $schedule)
                 }
                 .sheet(item: $payPeriod) { payPeriod in
                     NavigationStack {
@@ -67,6 +75,10 @@ struct ContentView: View {
                     }
                 }
         }
+        .onChange(of: schedule) { _, updated in
+            (SharedData.userDefaults ?? .standard).timesheetSchedule = updated
+            WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+        }
         .onChange(of: quickActionProvider.quickAction, initial: true) { _, action in
             guard let action else { return }
             quickActionProvider.quickAction = nil
@@ -75,9 +87,5 @@ struct ContentView: View {
         .onAppear {
             UIDatePicker.appearance().minuteInterval = minuteInterval
         }
-    }
-    
-    func navigate(to range: ClosedRange<Date>) {
-        payPeriod = range
     }
 }

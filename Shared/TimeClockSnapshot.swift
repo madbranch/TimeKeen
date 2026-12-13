@@ -8,6 +8,8 @@ struct TimeClockSnapshot: Equatable {
     let sinceClockIn: TimeInterval
     let canClockIn: Bool
     let canClockOut: Bool
+    // A running session from an older app version may span a day or week boundary.
+    var legacyBreaks: [DateInterval] = []
     var lastClockOutID: PersistentIdentifier?
     var revision: UUID?
     var lastTap: Date?

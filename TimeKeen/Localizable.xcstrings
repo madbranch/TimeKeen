@@ -113,16 +113,6 @@
         }
       }
     },
-    "1st & 16th" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1er & 16e"
-          }
-        }
-      }
-    },
     "5 minutes" : {
       "localizations" : {
         "fr" : {
@@ -153,12 +143,32 @@
         }
       }
     },
-    "Biweekly" : {
+    "%@ left" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bi-hebdomadaire"
+            "value" : "Il reste %@"
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "%@ over target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au-delà de l’objectif"
           }
         }
       }
@@ -182,6 +192,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis une heure de début plus tôt."
+          }
+        }
+      }
+    },
+    "Choose the first day of any timesheet. Your week starts on %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le premier jour d’une feuille de temps. Ta semaine commence le %@."
           }
         }
       }
@@ -224,6 +244,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencer à travailler maintenant"
+          }
+        }
+      }
+    },
+    "Clock in to start tracking time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commence à travailler pour enregistrer tes heures."
           }
         }
       }
@@ -390,6 +420,26 @@
         }
       }
     },
+    "Current session · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session en cours · %@"
+          }
+        }
+      }
+    },
+    "Day %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour %lld"
+          }
+        }
+      }
+    },
     "Delete Time Entry" : {
       "localizations" : {
         "fr" : {
@@ -470,12 +520,22 @@
         }
       }
     },
-    "Every Four Weeks" : {
+    "Every four weeks" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les quatre semaines"
+          }
+        }
+      }
+    },
+    "Every two weeks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les deux semaines"
           }
         }
       }
@@ -520,6 +580,16 @@
         }
       }
     },
+    "First day of a timesheet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier jour d’une feuille de temps"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "fr" : {
@@ -546,6 +616,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De,À,Nombre de périodes exclues,Temps exclu,Temps travaillé,Notes"
+          }
+        }
+      }
+    },
+    "h" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
+          }
+        }
+      }
+    },
+    "This timesheet covers %@ through %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette feuille de temps couvre la période du %1$@ au %2$@."
           }
         }
       }
@@ -583,12 +673,32 @@
         }
       }
     },
-    "Minute Interval" : {
+    "Last day" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minutes d'interval"
+            "value" : "Dernier jour"
+          }
+        }
+      }
+    },
+    "m" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min"
+          }
+        }
+      }
+    },
+    "Minute interval" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalle en minutes"
           }
         }
       }
@@ -633,22 +743,12 @@
         }
       }
     },
-    "Pay period scheduling lets you define how to group clocked-in time." : {
+    "Open the current timesheet" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'horaire des périodes de paie vous permet de définir comment regrouper les entrées de temps travaillé."
-          }
-        }
-      }
-    },
-    "Period Ends" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fin de période"
+            "value" : "Ouvrir la feuille de temps actuelle"
           }
         }
       }
@@ -666,6 +766,16 @@
         }
       }
     },
+    "Rounding" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrondi"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "fr" : {
@@ -676,12 +786,12 @@
         }
       }
     },
-    "Schedule" : {
+    "Set weekly target" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horaire"
+            "value" : "Définir l’objectif hebdomadaire"
           }
         }
       }
@@ -692,6 +802,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paramètres"
+          }
+        }
+      }
+    },
+    "Started at %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencé à %@"
+          }
+        }
+      }
+    },
+    "Target reached" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif atteint"
           }
         }
       }
@@ -716,12 +846,12 @@
         }
       }
     },
-    "Time Sheets" : {
+    "This week" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feuilles de temps"
+            "value" : "Cette semaine"
           }
         }
       }
@@ -862,6 +992,56 @@
         }
       }
     },
+    "Timesheet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuille de temps"
+          }
+        }
+      }
+    },
+    "Timesheet ends on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin de la feuille de temps"
+          }
+        }
+      }
+    },
+    "Timesheet frequency" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence des feuilles de temps"
+          }
+        }
+      }
+    },
+    "Timesheets" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuilles de temps"
+          }
+        }
+      }
+    },
+    "Timesheets cover the 1st through the 15th and the 16th through the end of the month." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les feuilles de temps couvrent les périodes du 1ᵉʳ au 15 et du 16 à la fin du mois."
+          }
+        }
+      }
+    },
     "Tip Jar" : {
       "localizations" : {
         "fr" : {
@@ -882,6 +1062,16 @@
         }
       }
     },
+    "Today" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "fr" : {
@@ -892,12 +1082,12 @@
         }
       }
     },
-    "Twice Monthly" : {
+    "Twice monthly" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bi-mensuel"
+            "value" : "Deux fois par mois"
           }
         }
       }
@@ -922,6 +1112,16 @@
         }
       }
     },
+    "Week starts on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début de la semaine"
+          }
+        }
+      }
+    },
     "Weekly" : {
       "localizations" : {
         "fr" : {
@@ -932,7 +1132,7 @@
         }
       }
     },
-    "Weekly Target" : {
+    "Weekly target" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -982,28 +1182,12 @@
         }
       }
     },
-    "Worked **%@** since %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Worked **%1$@** since %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Travaillé **%1$@** depuis %2$@"
-          }
-        }
-      }
-    },
-    "Your week starts on %@, regardless of your pay period." : {
+    "Your timesheet covers %@ through %@." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La semaine commence le %@, quelle que soit la période de paie."
+            "value" : "Ta feuille de temps couvre la période du %1$@ au %2$@."
           }
         }
       }

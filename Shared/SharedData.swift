@@ -12,6 +12,7 @@ class SharedData {
     enum Keys: String, CaseIterable {
         case minuteInterval = "MinuteInterval"
         case weeklyTargetMinutes = "WeeklyTargetMinutes"
+        case timesheetSchedule = "TimesheetSchedule"
         case payPeriodSchedule = "PayPeriodSchedule"
         case endOfLastPayPeriod = "EndOfLastPayPeriod"
         case breaks = "Breaks"
