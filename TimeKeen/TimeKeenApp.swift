@@ -136,7 +136,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         connectingSceneSession.userInfo = ["quickActionProvider": quickActionProvider]
         
-        let sceneConfiguration = UISceneConfiguration(name: "Custom Configuration", sessionRole: connectingSceneSession.role)
+        let sceneConfiguration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         sceneConfiguration.delegateClass = SceneDelegate.self
         return sceneConfiguration
     }

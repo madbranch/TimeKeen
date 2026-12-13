@@ -1,3 +1,4 @@
+import CoreData
 import XCTest
 import SwiftData
 import WatchConnectivity
@@ -106,7 +107,7 @@ final class TimeKeenTests: XCTestCase {
 
     @MainActor
     func testBothWatchTapsUpdateComplicationAndSaveOneSessionAcrossPhoneRelaunch() async throws {
-        let url = try makeStoreURL()
+        let url = makeStoreURL()
         func openPhone() throws -> PhoneWatchConnectivityManager {
             let container = try openStore(url)
             let service = makeService { entry in
@@ -719,7 +720,7 @@ final class TimeKeenTests: XCTestCase {
     }
 
     func testLateTapsCanBeCorrectedOnTheClockAcrossRelaunches() throws {
-        let url = try makeStoreURL()
+        let url = makeStoreURL()
         let actualStart = makeDate(hour: 6, minute: 0)
         let tappedStart = makeDate(hour: 7, minute: 0)
         let actualEnd = makeDate(hour: 14, minute: 0)
@@ -799,7 +800,7 @@ final class TimeKeenTests: XCTestCase {
         let end = monday + 17 * 3600
         userDefaults.timesheetSchedule = TimesheetSchedule(frequency: .Monthly, firstWeekday: 2)
         userDefaults.weeklyTargetMinutes = 450
-        let url = try makeStoreURL()
+        let url = makeStoreURL()
         let context = ModelContext(try openStore(url))
         context.insert(TimeEntry(from: monday - 7200, to: monday))
         try context.save()
@@ -1231,7 +1232,7 @@ final class TimeKeenTests: XCTestCase {
     }
 
     func testCompletedLegacyEntrySurvivesUpgradeRelaunchAndExport() throws {
-        let url = try makeStoreURL()
+        let url = makeStoreURL()
         let start = makeDate(hour: 8, minute: 0)
         let end = makeDate(hour: 17, minute: 0)
         let notes = "Review, \"café\"\nFollow-up"
@@ -1271,7 +1272,7 @@ final class TimeKeenTests: XCTestCase {
     }
 
     func testUpgradeDuringBreakStopsAtSavedTimeAndOnlySavesOnce() throws {
-        let url = try makeStoreURL()
+        let url = makeStoreURL()
         let start = makeDate(hour: 8, minute: 0)
         let pause = makeDate(hour: 12, minute: 5)
         userDefaults.clockInState = .clockedInTakingABreak
@@ -1407,11 +1408,14 @@ final class TimeKeenTests: XCTestCase {
         let breaks: [BreakEntry]
     }
 
-    private func makeStoreURL() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
-        return directory.appending(path: "TimeKeen.store")
+    private func makeStoreURL() -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        addTeardownBlock {
+            // SwiftData can still have SQLite files open when XCTest starts teardown.
+            let coordinator = NSPersistentStoreCoordinator(managedObjectModel: NSManagedObjectModel())
+            try coordinator.destroyPersistentStore(at: url, type: .sqlite)
+        }
+        return url
     }
 
     private func openStore(_ url: URL) throws -> ModelContainer {
