@@ -16,6 +16,7 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     var errorMessage: String?
     var pendingActions: [WatchClockRequest] { isProcessing ? [] : mirror.queue.actions }
     var syncError: String? { mirror.syncError }
+    var conflicts: [WatchClockRequest] { mirror.conflicts }
     private var reachable: Bool {
         WCSession.default.activationState == .activated && WCSession.default.isReachable
     }
@@ -31,11 +32,13 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
 
     private func apply(_ update: WatchClockUpdate) {
         let previousOffset = mirror.queue.offset
+        let previousID = mirror.queue.id
         let changed = mirror.apply(update)
-        if changed || mirror.queue.offset != previousOffset {
+        let queueChanged = previousID != mirror.queue.id || previousOffset != mirror.queue.offset
+        if changed || queueChanged {
             WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
         }
-        if mirror.queue.offset != previousOffset && !isProcessing { scheduleBackgroundSync() }
+        if queueChanged && !isProcessing { scheduleBackgroundSync() }
         if let confirmation, confirmation.status != status {
             self.confirmation = nil
         }
@@ -105,6 +108,10 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
         }
     }
 
+    func discardConflicts() {
+        mirror.discardConflicts()
+    }
+
     func send(_ request: WatchClockRequest) {
         guard !isProcessing, let previous = status else { return }
         if let lastTap, ContinuousClock.now - lastTap < .milliseconds(600) { return }
@@ -157,12 +164,15 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
                 guard self.inFlight?.action == request else { return }
                 self.inFlight = nil
                 switch reply.outcome {
-                case .confirmed where self.pendingActions.isEmpty && self.status == reply.update.status:
+                case .confirmed where reply.update.receipt?.id == queue.id &&
+                    reply.update.receipt?.count == queue.offset + queue.actions.count &&
+                    self.pendingActions.isEmpty && self.status == reply.update.status:
                     self.errorMessage = nil
                     self.confirmation = reply.update
                 case .failed(let message):
-                    // An explicit rejection of a live tap isn't a disconnect.
-                    self.mirror.reject(request)
+                    // Keep the original tap for review or a storage retry.
+                    self.scheduleBackgroundSync()
+                    WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
                     self.errorMessage = message ?? TimeClockActionError.unavailable.localizedDescription
                 default:
                     break

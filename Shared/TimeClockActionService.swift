@@ -98,6 +98,8 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .unavailable
         }
 
+        let revision = userDefaults.string(forKey: SharedData.Keys.clockRevision.rawValue).flatMap(UUID.init(uuidString:))
+        let lastTap = userDefaults.date(forKey: SharedData.Keys.lastClockTap.rawValue)
         switch userDefaults.clockInState {
         case .clockedInTakingABreak:
             // A legacy session awaiting migration cannot safely accept either action.
@@ -110,7 +112,9 @@ final class TimeClockActionService: TimeClockActionHandling {
                 sinceClockIn: .zero,
                 canClockIn: true,
                 canClockOut: false,
-                lastClockOutID: userDefaults.lastClockOutID
+                lastClockOutID: userDefaults.lastClockOutID,
+                revision: revision,
+                lastTap: lastTap
             )
         case .clockedInWorking:
             guard let clockInDate = userDefaults.clockInDate else { return .unavailable }
@@ -122,7 +126,9 @@ final class TimeClockActionService: TimeClockActionHandling {
                 clockInDuration: sinceClockIn - legacyDuration,
                 sinceClockIn: sinceClockIn,
                 canClockIn: false,
-                canClockOut: true
+                canClockOut: true,
+                revision: revision,
+                lastTap: lastTap
             )
         }
     }
@@ -130,6 +136,14 @@ final class TimeClockActionService: TimeClockActionHandling {
     func roundedDate(for date: Date) -> Date {
         let minuteInterval = userDefaults?.minuteInterval ?? 15
         return calendar.getRoundedDate(minuteInterval: minuteInterval, from: date)
+    }
+
+    // Edits change the recorded hours but keep the identity and original
+    // tap time of the session that the Watch saw.
+    private func recordTransition(_ state: ClockInState, at date: Date, in defaults: UserDefaults) {
+        defaults.set(UUID().uuidString, forKey: SharedData.Keys.clockRevision.rawValue)
+        defaults.set(date, forKey: SharedData.Keys.lastClockTap.rawValue)
+        defaults.clockInState = state
     }
 
     func clockIn(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
@@ -148,7 +162,7 @@ final class TimeClockActionService: TimeClockActionHandling {
         userDefaults.lastClockOutID = nil
         userDefaults.actualClockInDate = date
         userDefaults.clockInDate = clockInDate
-        userDefaults.clockInState = .clockedInWorking
+        recordTransition(.clockedInWorking, at: date, in: userDefaults)
         reloadWidgets()
 
         return .success(TimeClockMutationResult(
@@ -226,7 +240,7 @@ final class TimeClockActionService: TimeClockActionHandling {
         // Remember the saved session, even if its dates were backdated
         // or another entry has the same rounded end.
         userDefaults.lastClockOutID = timeEntry.persistentModelID
-        userDefaults.clockInState = .clockedOut
+        recordTransition(.clockedOut, at: date, in: userDefaults)
         userDefaults.clockInDate = nil
         userDefaults.actualClockInDate = nil
         userDefaults.notes = nil

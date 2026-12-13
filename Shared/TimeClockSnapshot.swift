@@ -9,6 +9,8 @@ struct TimeClockSnapshot: Equatable {
     let canClockIn: Bool
     let canClockOut: Bool
     var lastClockOutID: PersistentIdentifier?
+    var revision: UUID?
+    var lastTap: Date?
 
     static let unavailable = TimeClockSnapshot(
         clockInState: .clockedOut,

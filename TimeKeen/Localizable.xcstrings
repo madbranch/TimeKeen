@@ -400,6 +400,16 @@
         }
       }
     },
+    "Discard Watch Taps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les pointages de la montre"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "fr" : {
@@ -563,6 +573,16 @@
         }
       }
     },
+    "Keep the iPhone clock and discard only the conflicting taps?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver les heures de l’iPhone et ignorer uniquement les pointages en conflit ?"
+          }
+        }
+      }
+    },
     "Minute Interval" : {
       "localizations" : {
         "fr" : {
@@ -636,6 +656,16 @@
     "Rect" : {
 
     },
+    "Review Conflict" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le conflit"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "fr" : {
@@ -662,6 +692,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paramètres"
+          }
+        }
+      }
+    },
+    "The iPhone clock changed. Check your timesheet before discarding these Watch taps." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pointage a changé sur l’iPhone. Vérifiez votre feuille de temps avant d’ignorer ces pointages de la montre."
           }
         }
       }

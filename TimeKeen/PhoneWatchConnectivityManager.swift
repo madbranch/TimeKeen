@@ -43,7 +43,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         } else {
             status = .unavailable
         }
-        return WatchClockUpdate(status: status, capturedAt: .now, receipt: receipt)
+        return WatchClockUpdate(status: status, capturedAt: .now, receipt: receipt, revision: snapshot.revision)
     }
 
     private func publish() {
@@ -70,7 +70,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         }
     }
 
-    private func perform(_ request: WatchClockRequest) -> String? {
+    private func perform(_ request: WatchClockRequest) -> TimeClockActionError? {
         let result: Result<TimeClockMutationResult, TimeClockActionError>
         switch request {
         case .status:
@@ -82,33 +82,81 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
             result = clock.perform(.clockOut, at: date)
         }
         if case .failure(let error) = result {
-            return error.localizedDescription
+            return error
         }
         return nil
+    }
+
+    // Older paired builds sent single taps without a queue or revision.
+    // Compare them with the original transition, even after a backdated edit.
+    private func performLegacyRequest(_ request: WatchClockRequest) -> TimeClockActionError? {
+        if let lastTap = clock.snapshot.lastTap {
+            switch request {
+            case .clockIn(let date) where clock.snapshot.canClockIn && date <= lastTap,
+                 .clockOut(let date) where clock.snapshot.canClockOut && date < lastTap:
+                return .sessionChanged
+            default:
+                break
+            }
+        }
+        return perform(request)
     }
 
     // Live delivery on reconnect can race the background context. Record each
     // successful tap, including a start whose matching stop couldn't be saved.
     private func replay(_ queue: WatchClockQueue) {
-        let key = "WatchClockCount.\(queue.id)"
-        var count = userDefaults.integer(forKey: key)
-        var failure: String?
         isReplaying = true
-        if count < queue.offset {
-            failure = TimeClockActionError.unavailable.localizedDescription
-        } else {
-            for action in queue.actions.dropFirst(count - queue.offset) {
-                failure = perform(action)
-                if failure != nil { break }
-                count += 1
-                userDefaults.set(count, forKey: key)
-            }
-        }
+        clock.refresh(at: .now)
+        receipt = process(queue)
         isReplaying = false
-        receipt = WatchClockReceipt(id: queue.id, count: count, error: failure)
         userDefaults.set(try? JSONEncoder().encode(receipt), forKey: "WatchClockReceipt")
         clock.refresh(at: .now)
         publish()
+    }
+
+    private func process(_ queue: WatchClockQueue) -> WatchClockReceipt {
+        let key = "WatchClockReceipt.\(queue.id)"
+        var progress = userDefaults.data(forKey: key).flatMap {
+            try? JSONDecoder().decode(WatchClockReceipt.self, from: $0)
+        } ?? WatchClockReceipt(id: queue.id, count: userDefaults.integer(forKey: "WatchClockCount.\(queue.id)"))
+
+        // An old background delivery must neither clear a conflict nor apply
+        // the discarded taps after the user has reviewed them on the Watch.
+        guard progress.isConflict != true, progress.count < queue.offset + queue.actions.count else {
+            return progress
+        }
+        func conflict() -> WatchClockReceipt {
+            progress.isConflict = true
+            progress.error = WatchClockReceipt.conflictMessage
+            userDefaults.set(try? JSONEncoder().encode(progress), forKey: key)
+            return progress
+        }
+
+        // When a reply was lost, resume from the clock revision produced by
+        // the accepted prefix, even if the Watch still sends the entire queue.
+        let expected = progress.count == queue.offset ? queue.baseRevision : progress.revision
+        guard progress.count >= queue.offset else { return conflict() }
+        if expected != clock.snapshot.revision {
+            // A first launch offline can start work without a phone update.
+            // Never infer the target of a stop from its timestamp alone.
+            guard expected == nil, progress.count == queue.offset, clock.snapshot.canClockIn,
+                  case .clockIn(let date) = queue.actions.first,
+                  let lastTap = clock.snapshot.lastTap, date > lastTap else { return conflict() }
+        }
+        for action in queue.actions.dropFirst(progress.count - queue.offset) {
+            if let error = perform(action) {
+                switch error {
+                case .persistenceUnavailable, .unavailable:
+                    progress.error = error.localizedDescription
+                    return progress
+                default:
+                    return conflict()
+                }
+            }
+            progress = WatchClockReceipt(id: queue.id, count: progress.count + 1, revision: clock.snapshot.revision)
+            userDefaults.set(try? JSONEncoder().encode(progress), forKey: key)
+        }
+        return progress
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
@@ -133,7 +181,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
                 replay(queue)
                 return (self.update(), receipt?.error)
             }
-            let error = request.flatMap(perform)
+            let error = request.flatMap(performLegacyRequest)?.localizedDescription
             return (self.update(), error)
         }
         var reply = update.message

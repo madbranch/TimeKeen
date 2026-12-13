@@ -42,7 +42,7 @@ One-tap clocking is still under evaluation during everyday use.
 - [x] Give haptic and visual confirmation when Clock In or Clock Out succeeds. Keep the Watch button in place and show loading and confirmation inside it as the clock details crossfade. Verify both actions on a physical Watch and make sure a failed tap never signals success.
 - [x] Start and finish a session from Modular with the paired iPhone locked and nearby. Verify the ring appears and clears, the iPhone saves one matching session, and changes made on the iPhone reach the face while the Watch app is in the background.
 - [x] Clock in and out while the iPhone is unreachable. Keep the original tap times across Watch app restarts, show what is waiting to sync and send the actions automatically on reconnection. Verify the saved session uses the configured rounding.
-- [ ] Test retries, delayed messages and conflicting taps on both devices. Verify a lost reply cannot duplicate a session and a delayed clock-out cannot end a newer session. Surface unresolved conflicts without silently dropping work.
+- [x] Test retries, delayed messages and conflicting taps on both devices. Verify a lost reply cannot duplicate a session and a delayed clock-out cannot end a newer session. Surface unresolved conflicts without silently dropping work.
 
 ### 3. Show the working week
 

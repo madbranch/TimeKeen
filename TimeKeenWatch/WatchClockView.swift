@@ -6,6 +6,7 @@ struct WatchClockView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showProgress = false
     @State private var showingPending = false
+    @State private var confirmingDiscard = false
     let clock: WatchClockClient
 
     private var animation: Animation? {
@@ -26,17 +27,7 @@ struct WatchClockView: View {
             if let isWorking = clock.status?.isWorking {
                 VStack(spacing: 4) {
                     ZStack { clockDetails }
-                    if !clock.pendingActions.isEmpty {
-                        Button {
-                            showingPending = true
-                        } label: {
-                            Label("\(clock.pendingActions.count) pending",
-                                  systemImage: clock.syncError == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
-                                .font(.footnote)
-                                .foregroundStyle(.orange)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    syncButton
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(animation, value: isWorking)
@@ -51,6 +42,7 @@ struct WatchClockView: View {
                 } else {
                     Text("Connect to your iPhone to check the clock.")
                 }
+                syncButton
                 Button("Try Again") { clock.activate() }
                     .disabled(clock.isProcessing)
             }
@@ -60,24 +52,34 @@ struct WatchClockView: View {
         .sheet(isPresented: $showingPending) {
             NavigationStack {
                 List {
-                    if let error = clock.syncError {
-                        Text(error).foregroundStyle(.orange)
+                    if !clock.conflicts.isEmpty {
+                        Section {
+                            Text(WatchClockReceipt.conflictMessage).foregroundStyle(.orange)
+                            taps(clock.conflicts)
+                            Button("Discard Watch Taps", role: .destructive) { confirmingDiscard = true }
+                                .confirmationDialog("Keep the iPhone clock and discard only the conflicting taps?",
+                                                    isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                                    Button("Discard Watch Taps", role: .destructive) { clock.discardConflicts() }
+                                }
+                        }
                     }
-                    ForEach(Array(clock.pendingActions.enumerated()), id: \.offset) { _, action in
-                        switch action {
-                        case .clockIn(let start):
-                            Text("Clocked in at \(Formatting.startEndWithDateFormatter.string(from: start))")
-                        case .clockOut(let end):
-                            Text("Clocked out at \(Formatting.startEndWithDateFormatter.string(from: end))")
-                        case .status:
-                            EmptyView()
+                    if !clock.pendingActions.isEmpty {
+                        Section {
+                            if let error = clock.syncError {
+                                Text(error).foregroundStyle(.orange)
+                                Button("Try Again") { clock.activate() }
+                            }
+                            taps(clock.pendingActions)
+                        } header: {
+                            if !clock.conflicts.isEmpty { Text("Waiting to sync") }
                         }
                     }
                 }
-                .navigationTitle("Waiting to sync")
+                .navigationTitle(clock.conflicts.isEmpty ? "Waiting to sync" : "Review Conflict")
             }
         }
-        .onChange(of: clock.pendingActions.isEmpty) { _, empty in
+        .onChange(of: clock.conflicts) { _, _ in confirmingDiscard = false }
+        .onChange(of: clock.pendingActions.isEmpty && clock.conflicts.isEmpty) { _, empty in
             if empty { showingPending = false }
         }
         .sensoryFeedback(.success, trigger: clock.confirmation) { _, new in
@@ -110,6 +112,38 @@ struct WatchClockView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(clock.errorMessage ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var syncButton: some View {
+        if !clock.conflicts.isEmpty || !clock.pendingActions.isEmpty {
+            Button {
+                showingPending = true
+            } label: {
+                if !clock.conflicts.isEmpty {
+                    Label("Review Conflict", systemImage: "exclamationmark.triangle")
+                } else {
+                    Label("\(clock.pendingActions.count) pending",
+                          systemImage: clock.syncError == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.orange)
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func taps(_ actions: [WatchClockRequest]) -> some View {
+        ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+            switch action {
+            case .clockIn(let start):
+                Text("Clocked in at \(Formatting.startEndWithDateFormatter.string(from: start))")
+            case .clockOut(let end):
+                Text("Clocked out at \(Formatting.startEndWithDateFormatter.string(from: end))")
+            case .status:
+                EmptyView()
+            }
         }
     }
 

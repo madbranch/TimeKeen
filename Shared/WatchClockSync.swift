@@ -36,6 +36,7 @@ struct WatchClockQueue: Codable, Sendable {
     private(set) var id = UUID()
     private(set) var offset = 0
     private(set) var actions: [WatchClockRequest] = []
+    private(set) var baseRevision: UUID?
 
     var message: [String: Any] {
         guard let data = try? JSONEncoder().encode(self) else { return [:] }
@@ -50,25 +51,31 @@ struct WatchClockQueue: Codable, Sendable {
         return queue
     }
 
-    mutating func append(_ action: WatchClockRequest) {
+    mutating func append(_ action: WatchClockRequest, revision: UUID?) {
+        if actions.isEmpty { baseRevision = revision }
         actions.append(action)
-    }
-
-    mutating func reject(_ action: WatchClockRequest) {
-        if actions == [action] { actions.removeAll() }
     }
 
     mutating func acknowledge(_ receipt: WatchClockReceipt) {
         guard receipt.id == id, receipt.count > offset, receipt.count <= offset + actions.count else { return }
         actions.removeFirst(receipt.count - offset)
         offset = receipt.count
+        // An update can already describe a different session by the time
+        // it carries the receipt for the first part of this queue.
+        baseRevision = receipt.revision
     }
 }
 
 struct WatchClockReceipt: Codable, Equatable, Sendable {
+    static var conflictMessage: String {
+        String(localized: "The iPhone clock changed. Check your timesheet before discarding these Watch taps.")
+    }
+
     let id: UUID
     let count: Int
     var error: String?
+    var revision: UUID?
+    var isConflict: Bool?
 }
 
 struct WatchClockUpdate: Codable, Equatable, Sendable {
@@ -91,6 +98,7 @@ struct WatchClockUpdate: Codable, Equatable, Sendable {
     // capture time. A rounded or corrected work timestamp can go backwards.
     let capturedAt: Date
     var receipt: WatchClockReceipt?
+    var revision: UUID?
 
     var message: [String: Any] {
         guard let data = try? JSONEncoder().encode(self) else { return [:] }
@@ -142,6 +150,7 @@ struct WatchClockMirror {
     private let userDefaults: UserDefaults?
     private var latest: WatchClockUpdate?
     private(set) var queue: WatchClockQueue
+    private(set) var conflicts: [WatchClockRequest] = []
 
     // Show the actual tap until the phone supplies the configured rounded time.
     // A phone refresh alone must never undo work still waiting on the Watch.
@@ -162,24 +171,50 @@ struct WatchClockMirror {
     init(userDefaults: UserDefaults? = nil) {
         self.userDefaults = userDefaults
         latest = userDefaults?.dictionary(forKey: Self.updateKey).flatMap(WatchClockUpdate.decode)
-        queue = userDefaults?.dictionary(forKey: Self.queueKey).flatMap(WatchClockQueue.decode) ?? WatchClockQueue()
-        if let receipt = latest?.receipt { queue.acknowledge(receipt) }
+        let saved = userDefaults?.dictionary(forKey: Self.queueKey)
+        queue = saved.flatMap(WatchClockQueue.decode) ?? WatchClockQueue()
+        if let data = saved?["conflicts"] as? Data {
+            conflicts = (try? JSONDecoder().decode([WatchClockRequest].self, from: data)) ?? []
+        }
+        if let receipt = latest?.receipt { acknowledge(receipt) }
     }
 
-    mutating func enqueue(_ action: WatchClockRequest) -> Bool {
-        guard let userDefaults, action != .status else { return false }
-        var pending = queue
-        pending.append(action)
-        let message = pending.message
+    // Save both lists together. Only the active queue travels to the phone.
+    @discardableResult
+    private func save() -> Bool {
+        guard let userDefaults, let data = try? JSONEncoder().encode(conflicts) else { return false }
+        var message = queue.message
         guard !message.isEmpty else { return false }
+        message["conflicts"] = data
         userDefaults.set(message, forKey: Self.queueKey)
-        queue = pending
         return true
     }
 
-    mutating func reject(_ action: WatchClockRequest) {
-        queue.reject(action)
-        userDefaults?.set(queue.message, forKey: Self.queueKey)
+    mutating func enqueue(_ action: WatchClockRequest) -> Bool {
+        guard action != .status else { return false }
+        let previous = queue
+        queue.append(action, revision: latest?.revision)
+        guard save() else {
+            queue = previous
+            return false
+        }
+        return true
+    }
+
+    private mutating func acknowledge(_ receipt: WatchClockReceipt) {
+        guard receipt.id == queue.id, !queue.actions.isEmpty else { return }
+        queue.acknowledge(receipt)
+        if receipt.isConflict == true {
+            // Retire the entire unsaved suffix. Its taps depend on the
+            // rejected action, but future taps can use the phone's clock.
+            conflicts += queue.actions
+            queue = WatchClockQueue()
+        }
+    }
+
+    mutating func discardConflicts() {
+        conflicts = []
+        save()
     }
 
     // Persist the capture time too, so a delayed background transfer cannot
@@ -191,8 +226,8 @@ struct WatchClockMirror {
         latest = update
         userDefaults?.set(update.message, forKey: Self.updateKey)
         if let receipt = update.receipt, receipt.id == queue.id {
-            queue.acknowledge(receipt)
-            userDefaults?.set(queue.message, forKey: Self.queueKey)
+            acknowledge(receipt)
+            save()
         }
         return wasWorking != status?.isWorking
     }

@@ -202,7 +202,174 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
-    func testLiveWatchTapNeedsAMatchingReceiptAndRejectionRestoresPhoneStatus() async throws {
+    func testLegacyWatchRetriesCannotReopenWorkOrStopABackdatedSession() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        let stop = makeDate(hour: 10, minute: 0)
+        _ = try await sendWatchRequest(.clockIn(start), to: phone)
+        _ = try await sendWatchRequest(.clockOut(stop), to: phone)
+        let duplicate = try await sendWatchRequest(.clockIn(start), to: phone)
+        XCTAssertEqual(duplicate.outcome, .failed(TimeClockActionError.sessionChanged.localizedDescription))
+
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertTrue(watch.enqueue(.clockIn(stop + 900)))
+        let next = try await sendWatchRequest(.status, to: phone, queue: watch.queue)
+        XCTAssertEqual(next.outcome, .refreshed)
+        try clock.editStart(from: stop + 900, to: stop, now: stop + 900)
+        let delayed = try await sendWatchRequest(.clockOut(stop), to: phone)
+        XCTAssertEqual(delayed.outcome, .failed(TimeClockActionError.sessionChanged.localizedDescription))
+        XCTAssertTrue(clock.snapshot.canClockOut)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
+    func testDelayedWatchStopCannotCloseAnotherSessionWithTheSameRoundedStart() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        _ = try clock.perform(.clockIn, at: start).get()
+        watch.apply(phone.update())
+        // The Watch still shows the first session when the user taps Stop.
+        _ = try clock.perform(.clockOut, at: start + 60).get()
+        _ = try clock.perform(.clockIn, at: start + 120).get()
+        let stop = WatchClockRequest.clockOut(start + 180)
+        XCTAssertTrue(watch.enqueue(stop))
+        let reply = try await sendWatchRequest(stop, to: phone, queue: watch.queue)
+        watch.apply(reply.update)
+        XCTAssertEqual(reply.outcome, .failed(WatchClockReceipt.conflictMessage))
+        XCTAssertEqual(watch.conflicts, [stop])
+        XCTAssertEqual(watch.status, phone.update().status)
+        XCTAssertEqual(userDefaults.actualClockInDate, start + 120)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
+    func testLostStopReplyAfterStartCorrectionKeepsOneEntryAndTheNextSession() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        func openPhone() -> PhoneWatchConnectivityManager {
+            PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        }
+        let start = makeDate(hour: 9, minute: 0)
+        let end = makeDate(hour: 12, minute: 0)
+        _ = try clock.perform(.clockIn, at: start).get()
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        watch.apply(openPhone().update())
+        XCTAssertTrue(watch.enqueue(.clockOut(end)))
+        try clock.editStart(from: start, to: start - 900, now: end)
+
+        let lost = try await sendWatchRequest(.clockOut(end), to: openPhone(), queue: watch.queue)
+        XCTAssertEqual(lost.outcome, .confirmed)
+        _ = try clock.perform(.clockIn, at: end + 3600).get()
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        let retry = try await sendWatchRequest(.status, to: openPhone(), queue: watch.queue)
+        watch.apply(retry.update)
+        watch.apply(lost.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertTrue(watch.conflicts.isEmpty)
+        XCTAssertEqual(watch.status, .working(start: end + 3600, deducted: 0))
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.map(\.start), [start - 900])
+        XCTAssertEqual(entries.map(\.end), [end])
+    }
+
+    @MainActor
+    func testLostWatchReplyAndDelayedStopAfterPhoneRestart() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let service = makeService { entry in
+            try context.transaction { context.insert(entry) }
+        }
+        func phone() -> PhoneWatchConnectivityManager {
+            PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: context, userDefaults: userDefaults)
+        }
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        XCTAssertTrue(watch.enqueue(.clockIn(start)))
+        let first = watch.queue
+        // The phone accepted the start but the Watch missed its receipt.
+        _ = try await sendWatchRequest(.clockIn(start), to: phone(), queue: first)
+        _ = try service.clockOut(at: start + 60).get()
+        _ = try service.clockIn(at: start + 120).get()
+        let stop = WatchClockRequest.clockOut(start + 180)
+        XCTAssertTrue(watch.enqueue(stop))
+        let both = watch.queue
+        let reply = try await sendWatchRequest(.status, to: phone(), queue: both)
+        watch.apply(reply.update)
+        XCTAssertEqual(watch.conflicts, [stop])
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        let retry = try await sendWatchRequest(.status, to: phone(), queue: first)
+        watch.apply(retry.update)
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(watch.conflicts, [stop])
+        XCTAssertEqual(userDefaults.actualClockInDate, start + 120)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
+    func testConflictingOfflineWatchDayDoesNotReplayWhenPhoneClocksOut() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        watch.apply(phone.update())
+        let start = makeDate(hour: 9, minute: 0)
+        let end = makeDate(hour: 12, minute: 0)
+        XCTAssertTrue(watch.enqueue(.clockIn(start)))
+        XCTAssertTrue(watch.enqueue(.clockOut(end)))
+        let batch = watch.queue
+        _ = try clock.perform(.clockIn, at: start).get()
+        let conflict = try await sendWatchRequest(.status, to: phone, queue: batch)
+        watch.apply(conflict.update)
+        XCTAssertEqual(watch.conflicts, batch.actions)
+        XCTAssertNotEqual(watch.queue.id, batch.id)
+        _ = try clock.perform(.clockOut, at: end).get()
+        let retry = try await sendWatchRequest(.status, to: phone, queue: batch)
+        watch.apply(retry.update)
+        XCTAssertEqual(watch.conflicts, batch.actions)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+
+        // New work can sync independently. Reviewing the earlier conflict
+        // must not discard a new tap or allow an old context to run again.
+        let next = WatchClockRequest.clockIn(end + 3600)
+        XCTAssertTrue(watch.enqueue(next))
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(watch.conflicts, batch.actions)
+        watch.discardConflicts()
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertTrue(watch.conflicts.isEmpty)
+        XCTAssertEqual(watch.queue.actions, [next])
+        let delayed = try await sendWatchRequest(.status, to: phone, queue: batch)
+        watch.apply(delayed.update)
+        XCTAssertTrue(watch.conflicts.isEmpty)
+        XCTAssertEqual(watch.queue.actions, [next])
+        let accepted = try await sendWatchRequest(next, to: phone, queue: watch.queue)
+        watch.apply(accepted.update)
+        XCTAssertEqual(accepted.outcome, .confirmed)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertEqual(userDefaults.actualClockInDate, end + 3600)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
+    func testLiveWatchTapNeedsAMatchingReceiptAndKeepsUnsavedStop() async throws {
         let container = try openStore(makeStoreURL())
         let clock = TimeClockManager(service: makeService())
         let phone = PhoneWatchConnectivityManager(clock: clock, context: container.mainContext, userDefaults: userDefaults)
@@ -225,10 +392,10 @@ final class TimeKeenTests: XCTestCase {
         let rejection = try await sendWatchRequest(stop, to: phone, queue: watch.queue)
         XCTAssertEqual(rejection.outcome, .failed(TimeClockActionError.persistenceUnavailable.localizedDescription))
         watch.apply(rejection.update)
-        watch.reject(stop)
         let restarted = WatchClockMirror(userDefaults: userDefaults)
-        XCTAssertTrue(restarted.queue.actions.isEmpty)
-        XCTAssertEqual(restarted.status, reply.update.status)
+        XCTAssertEqual(restarted.queue.actions, [stop])
+        XCTAssertEqual(restarted.syncError, TimeClockActionError.persistenceUnavailable.localizedDescription)
+        XCTAssertTrue(restarted.conflicts.isEmpty)
     }
 
     @MainActor
