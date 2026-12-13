@@ -211,17 +211,12 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .failure(.persistenceUnavailable)
         }
 
-        let roundedEnd = roundedDate(for: date)
-        guard roundedEnd >= clockInDate,
+        let clockOutDate = calendar.roundedClockOut(at: date, start: clockInDate, minuteInterval: userDefaults.minuteInterval)
+        guard clockOutDate > clockInDate,
               date >= (userDefaults.actualClockInDate ?? date) else {
             return .failure(.invalidClockOutDate)
         }
 
-        // A short session counts as one configured interval, even when
-        // the start rounded up to a time still in the future.
-        let clockOutDate = roundedEnd == clockInDate
-            ? clockInDate.addingTimeInterval(TimeInterval(userDefaults.minuteInterval) * 60)
-            : roundedEnd
         let breaks = userDefaults.breaks ?? []
         guard breaks.allSatisfy({ clockInDate <= $0.start && $0.end <= clockOutDate }) else {
             return .failure(.invalidClockOutDate)

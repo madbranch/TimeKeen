@@ -79,6 +79,16 @@ struct WatchClockReceipt: Codable, Equatable, Sendable {
 }
 
 struct WatchClockUpdate: Codable, Equatable, Sendable {
+    // Only saved work travels in the totals. The Watch advances the running
+    // session locally and can roll over midnight without another phone update.
+    struct Progress: Codable, Equatable, Sendable {
+        let savedByDay: [Date: TimeInterval]
+        let firstWeekday: Int
+        let target: TimeInterval
+        let minuteInterval: Int
+        let legacyBreaks: [DateInterval]
+    }
+
     enum Status: Codable, Equatable, Sendable {
         case unavailable
         case clockedOut(end: Date?)
@@ -99,6 +109,7 @@ struct WatchClockUpdate: Codable, Equatable, Sendable {
     let capturedAt: Date
     var receipt: WatchClockReceipt?
     var revision: UUID?
+    var progress: Progress?
 
     var message: [String: Any] {
         guard let data = try? JSONEncoder().encode(self) else { return [:] }
@@ -160,6 +171,46 @@ struct WatchClockMirror {
         case .clockOut(let end): .clockedOut(end: end)
         default: latest?.status
         }
+    }
+
+    func progress(at now: Date) -> (today: TimeInterval, worked: TimeInterval, target: TimeInterval)? {
+        guard let progress = latest?.progress else { return nil }
+        var calendar = Calendar.current
+        calendar.firstWeekday = progress.firstWeekday
+        let day = calendar.dateInterval(of: .day, for: now)!
+        let week = calendar.dateInterval(of: .weekOfYear, for: now)!
+        var today = progress.savedByDay[day.start] ?? 0
+        var worked = progress.savedByDay.reduce(0.0) { sum, item in
+            sum + (week.start <= item.key && item.key < week.end ? item.value : 0)
+        }
+
+        var start: Date?
+        var breaks = progress.legacyBreaks
+        if case .working(let date, _) = latest?.status { start = date }
+        func includeSession(until end: Date) {
+            guard let start, start < end else { return }
+            let session = DateInterval(start: start, end: end)
+            today += session.intersection(with: day)?.excluding(breaks) ?? 0
+            worked += session.intersection(with: week)?.excluding(breaks) ?? 0
+        }
+
+        // Acknowledged taps have already been removed from the queue and are
+        // reflected in the same update's saved hours or running start.
+        for action in queue.actions {
+            switch action {
+            case .clockIn(let date):
+                start = calendar.getRoundedDate(minuteInterval: progress.minuteInterval, from: date)
+                breaks = []
+            case .clockOut(let date):
+                guard let from = start else { continue }
+                includeSession(until: calendar.roundedClockOut(at: date, start: from, minuteInterval: progress.minuteInterval))
+                start = nil
+            case .status:
+                break
+            }
+        }
+        includeSession(until: now)
+        return (today, worked, progress.target)
     }
 
     var syncError: String? {

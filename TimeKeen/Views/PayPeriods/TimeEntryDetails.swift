@@ -5,6 +5,7 @@ import WidgetKit
 struct TimeEntryDetails: View {
     @Bindable var timeEntry: TimeEntry
     @Environment(\.modelContext) private var context
+    @Environment(TimeClockManager.self) private var clock
     @Environment(\.editMode) private var editMode
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SharedData.Keys.minuteInterval.rawValue, store: SharedData.userDefaults) var minuteInterval = 15
@@ -51,6 +52,7 @@ struct TimeEntryDetails: View {
             if isEditing {
                 Button("Delete Time Entry", role: .destructive) {
                     context.delete(timeEntry)
+                    clock.didChange?()
                     dismiss()
                 }
             }
@@ -61,6 +63,7 @@ struct TimeEntryDetails: View {
         .onChange(of: isEditing) {
             // We reload the widgets when done editing the entry.
             if !isEditing {
+                clock.didChange?()
                 WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
             }
         }

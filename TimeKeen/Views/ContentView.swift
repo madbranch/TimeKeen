@@ -55,7 +55,7 @@ struct ContentView: View {
                 .navigationDestination(for: TimeEntry.self) { timeEntry in
                     TimeEntryDetails(for: timeEntry)
                 }
-                .sheet(isPresented: $isEditingSettings) {
+                .sheet(isPresented: $isEditingSettings, onDismiss: { clock.didChange?() }) {
                     PayPeriodSettingsSheet(schedule: $schedule)
                 }
                 .sheet(item: $payPeriod) { payPeriod in

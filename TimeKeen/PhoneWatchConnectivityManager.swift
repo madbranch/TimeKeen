@@ -8,13 +8,16 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     private let clock: TimeClockManager
     private let context: ModelContext
     private let userDefaults: UserDefaults
+    private let settings: UserDefaults
     private var receipt: WatchClockReceipt?
     private var isReplaying = false
 
-    init(clock: TimeClockManager, context: ModelContext, userDefaults: UserDefaults = .standard) {
+    init(clock: TimeClockManager, context: ModelContext, userDefaults: UserDefaults = .standard,
+         settings: UserDefaults = SharedData.userDefaults ?? .standard) {
         self.clock = clock
         self.context = context
         self.userDefaults = userDefaults
+        self.settings = settings
         if let data = userDefaults.data(forKey: "WatchClockReceipt") {
             receipt = try? JSONDecoder().decode(WatchClockReceipt.self, from: data)
         }
@@ -28,7 +31,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    func update() -> WatchClockUpdate {
+    func update(at now: Date = .now) -> WatchClockUpdate {
         let snapshot = clock.snapshot
         let status: WatchClockUpdate.Status
         if snapshot.canClockOut, let start = snapshot.clockInDate {
@@ -43,7 +46,29 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         } else {
             status = .unavailable
         }
-        return WatchClockUpdate(status: status, capturedAt: .now, receipt: receipt, revision: snapshot.revision)
+        return WatchClockUpdate(status: status, capturedAt: now, receipt: receipt, revision: snapshot.revision,
+                                progress: progress(at: now, snapshot: snapshot))
+    }
+
+    private func progress(at now: Date, snapshot: TimeClockSnapshot) -> WatchClockUpdate.Progress? {
+        let calendar = settings.timesheetSchedule.workWeek(in: .current)
+        let week = calendar.dateInterval(of: .weekOfYear, for: now)!
+        // A short session rounded up at midnight can already count toward next week.
+        let end = calendar.date(byAdding: .day, value: 1, to: week.end)!
+        let interval = DateInterval(start: week.start, end: end)
+        do {
+            let entries = try context.fetch(FetchDescriptor<TimeEntry>(predicate: TimeEntry.overlapping(interval)))
+            let summary = TimesheetWeek(range: week.start...(end - 1), entries: entries, clock: nil,
+                                        now: now, calendar: calendar)
+            return WatchClockUpdate.Progress(
+                savedByDay: Dictionary(uniqueKeysWithValues: summary.days.map { ($0.id, $0.worked) }),
+                firstWeekday: calendar.firstWeekday, target: TimeInterval(settings.weeklyTargetMinutes) * 60,
+                minuteInterval: settings.minuteInterval, legacyBreaks: snapshot.legacyBreaks
+            )
+        } catch {
+            Logger().error("Could not load hours for the Watch: \(error)")
+            return nil
+        }
     }
 
     private func publish() {

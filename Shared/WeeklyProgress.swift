@@ -47,12 +47,3 @@ extension TimeEntry {
         return DateInterval(start: from, end: to).excluding(breaks.map(\.dateInterval))
     }
 }
-
-private extension DateInterval {
-    // Deduct only the portion of each legacy break on this side of midnight.
-    func excluding(_ breaks: [DateInterval]) -> TimeInterval {
-        breaks.reduce(duration) { worked, pause in
-            worked - (intersection(with: pause)?.duration ?? 0)
-        }
-    }
-}

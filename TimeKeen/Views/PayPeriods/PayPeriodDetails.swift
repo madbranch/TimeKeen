@@ -59,6 +59,7 @@ struct PayPeriodDetails: View {
                         for index in offsets {
                             context.delete(dayGroup.entries[index])
                         }
+                        clock.didChange?()
                         WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
                     }
                 } header: {

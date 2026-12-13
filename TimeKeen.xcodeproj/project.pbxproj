@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		77B200000000000000000107 /* CalendarExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E562C5A76C600E8C43F /* CalendarExtension.swift */; };
 		662269302C52DD0100E51B69 /* TimeEntryExportFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6622692F2C52DD0100E51B69 /* TimeEntryExportFormat.swift */; };
 		662294AC2C43F840005707D1 /* TimeEntryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294AB2C43F840005707D1 /* TimeEntryRow.swift */; };
 		662294B02C440196005707D1 /* TimeEntryExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294AF2C440196005707D1 /* TimeEntryExtension.swift */; };
@@ -956,6 +957,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				77B200000000000000000102 /* TimeKeenComplication.swift in Sources */,
+				77B200000000000000000107 /* CalendarExtension.swift in Sources */,
 				77B200000000000000000103 /* WatchClockSync.swift in Sources */,
 				77B200000000000000000104 /* SharedData.swift in Sources */,
 			);

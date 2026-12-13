@@ -30,6 +30,10 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
         return isRefreshing ? nil : .clockedOut(end: nil)
     }
 
+    func progress(at now: Date) -> (today: TimeInterval, worked: TimeInterval, target: TimeInterval)? {
+        mirror.progress(at: now)
+    }
+
     private func apply(_ update: WatchClockUpdate) {
         let previousOffset = mirror.queue.offset
         let previousID = mirror.queue.id

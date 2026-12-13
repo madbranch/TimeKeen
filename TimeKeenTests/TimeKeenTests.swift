@@ -146,6 +146,82 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testWatchProgressAfterPhoneAndWatchSessionsAndCorrection() async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        userDefaults.timesheetSchedule = TimesheetSchedule(firstWeekday: calendar.component(.weekday, from: yesterday))
+        userDefaults.weeklyTargetMinutes = 7 * 60 + 30
+        userDefaults.minuteInterval = 10
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        context.insert(TimeEntry(from: yesterday - 3600, to: yesterday))
+        context.insert(TimeEntry(from: yesterday + 3600, to: yesterday + 5 * 3600))
+        try context.save()
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context,
+                                                  userDefaults: userDefaults, settings: userDefaults)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        let start = today + 8 * 3600
+        let end = start + 3 * 3600
+        _ = try clock.perform(.clockIn, at: start + 60).get()
+        watch.apply(phone.update())
+        XCTAssertEqual(watch.progress(at: start + 1200)?.today, 1200)
+        XCTAssertEqual(watch.progress(at: start + 1200)?.worked, 4 * 3600 + 1200)
+
+        _ = try clock.perform(.clockOut, at: end - 60).get()
+        let saved = phone.update()
+        watch.apply(try XCTUnwrap(WatchClockUpdate.decode(saved.message)))
+        XCTAssertEqual(watch.progress(at: end)?.today, 3 * 3600)
+        XCTAssertEqual(watch.progress(at: end)?.worked, 7 * 3600)
+        XCTAssertEqual(watch.progress(at: end)?.target, 450 * 60)
+        let entry = try XCTUnwrap(context.fetch(FetchDescriptor<TimeEntry>()).first { $0.start == start })
+        try clock.editEnd(of: entry, from: end, to: end + 1800)
+        watch.apply(phone.update())
+        XCTAssertEqual(watch.progress(at: end + 1800)?.worked, 450 * 60)
+
+        // A short offline session earns one interval before and after acknowledgement.
+        let restart = end + 3600
+        XCTAssertTrue(watch.enqueue(.clockIn(restart)))
+        XCTAssertTrue(watch.enqueue(.clockOut(restart + 60)))
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(watch.progress(at: restart + 60)?.today, 220 * 60)
+        XCTAssertEqual(watch.progress(at: restart + 60)?.worked, 460 * 60)
+        let reply = try await sendWatchRequest(.status, to: phone, queue: watch.queue)
+        watch.apply(reply.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        watch.apply(saved)
+        let reopened = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(reopened.progress(at: restart + 60)?.today, 220 * 60)
+        XCTAssertEqual(reopened.progress(at: restart + 60)?.worked, 460 * 60)
+    }
+
+    @MainActor
+    func testWatchRollsOverTheConfiguredWeekAndDayWithoutAnotherUpdate() throws {
+        let monday = makeDate(hour: 0, minute: 0)
+        userDefaults.timesheetSchedule = TimesheetSchedule(firstWeekday: 2)
+        let service = makeService()
+        _ = try service.clockIn(at: monday - 3600).get()
+        userDefaults.breaks = [BreakEntry(start: monday - 900, end: monday + 900)]
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        context.insert(TimeEntry(from: monday - 7200, to: monday - 3600))
+        try context.save()
+        let phone = PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: context,
+                                                  userDefaults: userDefaults, settings: userDefaults)
+        var watch = WatchClockMirror()
+        watch.apply(phone.update(at: monday - 1800))
+        XCTAssertEqual(watch.progress(at: monday - 1800)?.worked, 5400)
+        XCTAssertEqual(watch.progress(at: monday + 3600)?.worked, 2700)
+        XCTAssertEqual(watch.progress(at: monday + 3600)?.today, 2700)
+        let tuesday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: monday))
+        XCTAssertEqual(watch.progress(at: tuesday + 60)?.today, 60)
+        XCTAssertEqual(watch.progress(at: tuesday + 60)?.worked, tuesday.timeIntervalSince(monday) - 900 + 60)
+    }
+
+    @MainActor
     func testOfflineWatchDaySurvivesRestartsAndSyncsInOrderWithPhoneRounding() async throws {
         userDefaults.minuteInterval = 10
         let container = try openStore(makeStoreURL())

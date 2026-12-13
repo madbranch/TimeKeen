@@ -25,15 +25,15 @@ struct WatchClockView: View {
     var body: some View {
         VStack(spacing: 4) {
             if let isWorking = clock.status?.isWorking {
-                VStack(spacing: 4) {
-                    ZStack { clockDetails }
-                    syncButton
+                ViewThatFits(in: .vertical) {
+                    details
+                    ScrollView { details }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(animation, value: isWorking)
 
                 clockButton(isWorking: isWorking)
-                    .padding(.bottom, 6)
+                    .layoutPriority(1)
             } else if clock.status == nil && clock.isRefreshing {
                 ProgressView()
             } else {
@@ -48,7 +48,9 @@ struct WatchClockView: View {
             }
         }
         .buttonStyle(.borderedProminent)
-        .scenePadding()
+        .scenePadding(.horizontal)
+        .padding(.bottom, 8)
+        .ignoresSafeArea(edges: .bottom)
         .sheet(isPresented: $showingPending) {
             NavigationStack {
                 List {
@@ -115,9 +117,70 @@ struct WatchClockView: View {
         }
     }
 
+    private var details: some View {
+        VStack(spacing: 2) {
+            ZStack { clockDetails }
+            syncButton
+            TimelineView(.everyMinute) { context in
+                if let progress = clock.progress(at: context.date) {
+                    progressDetails(today: progress.today, worked: progress.worked, target: progress.target)
+                }
+            }
+        }
+    }
+
+    private func progressDetails(today: TimeInterval, worked: TimeInterval, target: TimeInterval) -> some View {
+        func minutes(_ seconds: TimeInterval) -> Duration { .seconds(Int(seconds / 60) * 60) }
+        func time(_ seconds: TimeInterval) -> String { minutes(seconds).formatted(.time(pattern: .hourMinute)) }
+        func spoken(_ seconds: TimeInterval) -> String {
+            minutes(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+        }
+
+        return VStack(spacing: 1) {
+            progressRow("Today", value: time(today))
+                .accessibilityValue(spoken(today))
+            progressRow("Week", value: "\(time(worked)) / \(time(target))")
+                .accessibilityValue("\(spoken(worked)) of \(spoken(target))")
+            GeometryReader { geometry in
+                Capsule()
+                    .fill(.tint)
+                    .frame(width: geometry.size.width * min(1, worked / target))
+            }
+            .frame(height: 4)
+            .background(.quaternary, in: Capsule())
+            .accessibilityHidden(true)
+        }
+        .font(.footnote)
+        .monospacedDigit()
+    }
+
+    private var needsSyncReview: Bool {
+        !clock.conflicts.isEmpty || !clock.pendingActions.isEmpty
+    }
+
+    private func progressRow(_ label: LocalizedStringKey, value: String) -> some View {
+        let title = Text(label).foregroundStyle(.secondary)
+        let amount = Text(value).fontWeight(.medium)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                title
+                Spacer(minLength: 0)
+                amount
+            }
+            VStack(spacing: 0) {
+                title
+                amount
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+    }
+
     @ViewBuilder
     private var syncButton: some View {
-        if !clock.conflicts.isEmpty || !clock.pendingActions.isEmpty {
+        if needsSyncReview {
             Button {
                 showingPending = true
             } label: {
@@ -151,11 +214,11 @@ struct WatchClockView: View {
     private var clockDetails: some View {
         switch clock.status {
         case .working(let start, let deducted):
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let duration = max(0, start.distance(to: context.date) - deducted)
                     Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "00:00")
-                        .font(.system(.title2, design: .rounded).weight(.bold))
+                        .font(.system(needsSyncReview ? .headline : .title2, design: .rounded).weight(.bold))
                         .monospacedDigit()
                 }
                 Text("Clocked in at \(Formatting.startEndFormatter.string(from: start))")
