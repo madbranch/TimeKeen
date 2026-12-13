@@ -17,6 +17,8 @@ I built Time Keen to put that notepad in my pocket.
 - Check your hours from a Home Screen widget.
 - Correct a missed clock-out, add notes, or export your records as CSV or JSON.
 
+You can also ask “Hey Siri, am I clocked in with Time Keen?” See [Using Siri and Shortcuts with Time Keen](docs/siri-and-shortcuts.md) for English and French voice commands, Work Focus automations, and iPhone controls.
+
 ## What’s next
 
 The redesign focuses on one-tap clocking from iPhone and Apple Watch, plus a weekly target so you can see how many hours you have left or how far you’ve gone over.
