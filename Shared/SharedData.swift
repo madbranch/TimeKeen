@@ -10,6 +10,8 @@ class SharedData {
         case breaks = "Breaks"
         case breakStart = "BreakStart"
         case notes = "Notes"
+        case lastClockOutID = "LastClockOutID"
+        case actualClockInDate = "ActualClockInDate"
         case clockInDate = "ClockInDate"
         case clockInState = "ClockInState"
         case categories = "Categories"

@@ -1,11 +1,15 @@
 import Foundation
+import SwiftData
 
 enum TimeClockActionError: LocalizedError, Equatable {
     case unavailable
     case alreadyClockedIn
     case notWorking
     case missingClockInDate
+    case invalidClockInDate
     case invalidClockOutDate
+    case sessionChanged
+    case correctionFailed
     case persistenceUnavailable
 
     var errorDescription: String? {
@@ -34,11 +38,17 @@ enum TimeClockActionError: LocalizedError, Equatable {
                 "timeclock.error.missingClockInDate",
                 defaultValue: "You're not properly clocked in.",
                 comment: "Missing clock-in date.")
+        case .invalidClockInDate:
+            return "Choose an earlier start time."
         case .invalidClockOutDate:
             return LocalizedStringResource(
                 "timeclock.error.invalidClockOutDate",
                 defaultValue: "Clock out time must be after clock in time.",
                 comment: "Invalid clock-out date.")
+        case .sessionChanged:
+            return "This session has changed. Reopen it to adjust the time."
+        case .correctionFailed:
+            return "Couldn’t save the new time. Please try again."
         case .persistenceUnavailable:
             return LocalizedStringResource(
                 "timeclock.error.persistenceUnavailable",
@@ -99,7 +109,8 @@ final class TimeClockActionService: TimeClockActionHandling {
                 clockInDuration: .zero,
                 sinceClockIn: .zero,
                 canClockIn: true,
-                canClockOut: false
+                canClockOut: false,
+                lastClockOutID: userDefaults.lastClockOutID
             )
         case .clockedInWorking:
             guard let clockInDate = userDefaults.clockInDate else { return .unavailable }
@@ -134,18 +145,38 @@ final class TimeClockActionService: TimeClockActionHandling {
         userDefaults.notes = ""
         userDefaults.breaks = nil
         userDefaults.breakStart = nil
+        userDefaults.lastClockOutID = nil
+        userDefaults.actualClockInDate = date
         userDefaults.clockInDate = clockInDate
         userDefaults.clockInState = .clockedInWorking
         reloadWidgets()
 
         return .success(TimeClockMutationResult(
             effectiveDate: clockInDate,
-            snapshot: loadSnapshot(now: clockInDate)
+            snapshot: loadSnapshot(now: date)
         ))
     }
 
     func clockInNow(now: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
         clockIn(at: now)
+    }
+
+    func editStart(from original: Date, to date: Date, now: Date) -> Result<Void, TimeClockActionError> {
+        guard let userDefaults else { return .failure(.unavailable) }
+        guard userDefaults.clockInState == .clockedInWorking, userDefaults.clockInDate == original else {
+            return .failure(.sessionChanged)
+        }
+        let start = roundedDate(for: date)
+        guard start <= roundedDate(for: now),
+              (userDefaults.breaks ?? []).allSatisfy({ start <= $0.start }) else {
+            return .failure(.invalidClockInDate)
+        }
+        if start != original {
+            userDefaults.actualClockInDate = min(date, now)
+            userDefaults.clockInDate = start
+            reloadWidgets()
+        }
+        return .success(())
     }
 
     func clockOut(at date: Date, notes: String? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
@@ -165,13 +196,24 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .failure(.persistenceUnavailable)
         }
 
-        let clockOutDate = roundedDate(for: date)
-        guard clockOutDate != clockInDate else {
+        let roundedEnd = roundedDate(for: date)
+        guard roundedEnd >= clockInDate,
+              date >= (userDefaults.actualClockInDate ?? date) else {
+            return .failure(.invalidClockOutDate)
+        }
+
+        // A short session counts as one configured interval, even when
+        // the start rounded up to a time still in the future.
+        let clockOutDate = roundedEnd == clockInDate
+            ? clockInDate.addingTimeInterval(TimeInterval(userDefaults.minuteInterval) * 60)
+            : roundedEnd
+        let breaks = userDefaults.breaks ?? []
+        guard breaks.allSatisfy({ clockInDate <= $0.start && $0.end <= clockOutDate }) else {
             return .failure(.invalidClockOutDate)
         }
 
         let timeEntry = TimeEntry(from: clockInDate, to: clockOutDate, notes: notes ?? userDefaults.notes ?? "")
-        timeEntry.breaks.append(contentsOf: userDefaults.breaks ?? [])
+        timeEntry.breaks = breaks
 
         do {
             try persistClockOut(timeEntry)
@@ -181,13 +223,44 @@ final class TimeClockActionService: TimeClockActionHandling {
 
         userDefaults.breakStart = nil
         userDefaults.breaks = nil
+        // Remember the saved session, even if its dates were backdated
+        // or another entry has the same rounded end.
+        userDefaults.lastClockOutID = timeEntry.persistentModelID
         userDefaults.clockInState = .clockedOut
+        userDefaults.clockInDate = nil
+        userDefaults.actualClockInDate = nil
+        userDefaults.notes = nil
         reloadWidgets()
 
         return .success(TimeClockMutationResult(
             effectiveDate: clockOutDate,
             snapshot: loadSnapshot(now: clockOutDate)
         ))
+    }
+
+    func editEnd(of entry: TimeEntry, from original: Date, to date: Date) throws {
+        guard let userDefaults,
+              userDefaults.clockInState == .clockedOut,
+              let context = entry.modelContext, !entry.isDeleted,
+              entry.persistentModelID == userDefaults.lastClockOutID,
+              entry.end == original else {
+            throw TimeClockActionError.sessionChanged
+        }
+
+        let end = roundedDate(for: date)
+        guard end > entry.start, entry.breaks.allSatisfy({ $0.end <= end }) else {
+            throw TimeClockActionError.invalidClockOutDate
+        }
+        guard end != original else { return }
+
+        entry.end = end
+        do {
+            try context.save()
+        } catch {
+            entry.end = original
+            throw TimeClockActionError.correctionFailed
+        }
+        reloadWidgets()
     }
 
     func clockOutNow(now: Date, notes: String? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {

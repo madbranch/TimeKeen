@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 struct TimeClockSnapshot: Equatable {
     let clockInState: ClockInState
@@ -7,6 +8,7 @@ struct TimeClockSnapshot: Equatable {
     let sinceClockIn: TimeInterval
     let canClockIn: Bool
     let canClockOut: Bool
+    var lastClockOutID: PersistentIdentifier?
 
     static let unavailable = TimeClockSnapshot(
         clockInState: .clockedOut,

@@ -91,6 +91,22 @@ extension UserDefaults {
         }
     }
     
+    var lastClockOutID: PersistentIdentifier? {
+        get {
+            guard let data = data(forKey: SharedData.Keys.lastClockOutID.rawValue) else { return nil }
+            return try? JSONDecoder().decode(PersistentIdentifier.self, from: data)
+        }
+        set {
+            let data = newValue.flatMap { try? JSONEncoder().encode($0) }
+            set(data, forKey: SharedData.Keys.lastClockOutID.rawValue)
+        }
+    }
+
+    var actualClockInDate: Date? {
+        get { date(forKey: SharedData.Keys.actualClockInDate.rawValue) }
+        set { set(newValue, forKey: SharedData.Keys.actualClockInDate.rawValue) }
+    }
+
     var clockInDate: Date? {
         get {
             return self.date(forKey: SharedData.Keys.clockInDate.rawValue)

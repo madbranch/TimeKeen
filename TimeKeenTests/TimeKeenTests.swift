@@ -32,6 +32,18 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertTrue(result.snapshot.canClockOut)
     }
 
+    func testRoundingSwitchesAtMidpointIncludingSecondsAndHourRollover() {
+        let service = makeService()
+        let nextHour = makeDate(hour: 10, minute: 0)
+        for interval in [1, 5, 10, 15] {
+            userDefaults.minuteInterval = interval
+            let midpoint = nextHour.addingTimeInterval(-TimeInterval(interval * 30))
+            let lower = nextHour.addingTimeInterval(-TimeInterval(interval * 60))
+            XCTAssertEqual(service.roundedDate(for: midpoint.addingTimeInterval(-1)), lower)
+            XCTAssertEqual(service.roundedDate(for: midpoint), nextHour)
+        }
+    }
+
     func testClockInFailsWhenAlreadyClockedIn() {
         userDefaults.clockInState = .clockedInWorking
         userDefaults.clockInDate = makeDate(hour: 9, minute: 0)
@@ -64,6 +76,180 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(persistedEntry?.end, makeDate(hour: 17, minute: 0))
         XCTAssertEqual(persistedEntry?.notes, "Shift")
         XCTAssertFalse(result.snapshot.canClockOut)
+    }
+
+    @MainActor
+    func testRapidTapsDoNotReverseEitherActionOrDuplicateEntries() throws {
+        var entries = [TimeEntry]()
+        let manager = TimeClockManager(service: makeService { entries.append($0) })
+        let now = makeDate(hour: 9, minute: 8)
+        let firstTap = ContinuousClock.now
+
+        manager.handle(.clockIn, at: now, tap: firstTap)
+        userDefaults.notes = "Review"
+        manager.handle(.clockIn, at: now, tap: firstTap + .milliseconds(50))
+        manager.handle(.clockOut, at: now, tap: firstTap + .milliseconds(150))
+        XCTAssertTrue(manager.snapshot.canClockOut)
+        XCTAssertTrue(entries.isEmpty)
+
+        let stopTap = firstTap + .seconds(2)
+        manager.handle(.clockOut, at: now, tap: stopTap)
+        manager.handle(.clockOut, at: now, tap: stopTap + .milliseconds(50))
+        manager.handle(.clockIn, at: now, tap: stopTap + .milliseconds(150))
+        XCTAssertTrue(manager.snapshot.canClockIn)
+        XCTAssertNil(manager.error)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.notes, "Review")
+        XCTAssertEqual(entries.first?.onTheClock, 15 * 60)
+    }
+
+    func testSameRoundedTimeCountsOneConfiguredIntervalAcrossEntryPoints() throws {
+        for interval in [1, 5, 10, 15] {
+            userDefaults.minuteInterval = interval
+            let start = makeDate(hour: 9, minute: 0)
+            let tap = start.addingTimeInterval(-20)
+            let stop = start.addingTimeInterval(-10)
+            var entries = [TimeEntry]()
+            let service = makeService { entries.append($0) }
+
+            _ = try service.clockInNow(now: tap).get()
+            let result = try makeService { entries.append($0) }.clockOut(at: stop).get()
+            _ = try service.clockIn(at: tap).get()
+            let other = try service.clockOutNow(now: stop).get()
+
+            XCTAssertEqual(entries.count, 2)
+            XCTAssertEqual(result.effectiveDate, other.effectiveDate)
+            for entry in entries {
+                XCTAssertEqual(entry.start, start)
+                XCTAssertEqual(entry.end, start.addingTimeInterval(TimeInterval(interval * 60)))
+                XCTAssertEqual(entry.onTheClock, TimeInterval(interval * 60))
+            }
+        }
+    }
+
+    func testEarlierClockOutAndFailedSaveKeepSessionForRetry() throws {
+        let start = makeDate(hour: 9, minute: 8)
+        _ = try makeService().clockIn(at: start).get()
+        userDefaults.notes = "Design"
+        var attempts = 0
+        let service = makeService { _ in
+            attempts += 1
+            throw CocoaError(.fileWriteUnknown)
+        }
+
+        for date in [makeDate(hour: 8, minute: 30), start.addingTimeInterval(-1)] {
+            XCTAssertThrowsError(try service.clockOut(at: date).get()) {
+                XCTAssertEqual($0 as? TimeClockActionError, .invalidClockOutDate)
+            }
+        }
+        XCTAssertEqual(attempts, 0)
+        let end = makeDate(hour: 9, minute: 11)
+        XCTAssertThrowsError(try service.clockOut(at: end).get()) {
+            XCTAssertEqual($0 as? TimeClockActionError, .persistenceUnavailable)
+        }
+        XCTAssertEqual(attempts, 1)
+        XCTAssertEqual(userDefaults.clockInState, .clockedInWorking)
+        XCTAssertEqual(userDefaults.actualClockInDate, start)
+        XCTAssertEqual(userDefaults.notes, "Design")
+        var entries = [TimeEntry]()
+        _ = try makeService { entries.append($0) }.clockOut(at: end).get()
+        XCTAssertEqual(entries.first?.notes, "Design")
+        XCTAssertEqual(entries.first?.end, makeDate(hour: 9, minute: 30))
+        XCTAssertNil(userDefaults.actualClockInDate)
+        XCTAssertNil(userDefaults.clockInDate)
+        XCTAssertNil(userDefaults.notes)
+    }
+
+    func testEditRunningStartPreservesNotesAndLegacyDeductions() throws {
+        let now = makeDate(hour: 12, minute: 30)
+        let original = makeDate(hour: 9, minute: 0)
+        var entries = [TimeEntry]()
+        let service = makeService { entries.append($0) }
+        _ = try service.clockIn(at: original).get()
+        userDefaults.notes = "Planning"
+        userDefaults.breaks = [BreakEntry(start: makeDate(hour: 10, minute: 0), end: makeDate(hour: 10, minute: 15))]
+
+        XCTAssertThrowsError(try service.editStart(from: original, to: now, now: now).get())
+        XCTAssertEqual(userDefaults.clockInDate, original)
+        try service.editStart(from: original, to: makeDate(hour: 8, minute: 17), now: now).get()
+        XCTAssertThrowsError(try service.editStart(from: original, to: original, now: now).get())
+        _ = try service.clockOut(at: now).get()
+        XCTAssertEqual(entries.first?.start, makeDate(hour: 8, minute: 15))
+        XCTAssertEqual(entries.first?.notes, "Planning")
+        XCTAssertEqual(entries.totalOnTheClock, 4 * 3600)
+    }
+
+    func testLateTapsCanBeCorrectedOnTheClockAcrossRelaunches() throws {
+        let url = try makeStoreURL()
+        let actualStart = makeDate(hour: 6, minute: 0)
+        let tappedStart = makeDate(hour: 7, minute: 0)
+        let actualEnd = makeDate(hour: 14, minute: 0)
+        let tappedEnd = makeDate(hour: 15, minute: 0)
+        do {
+            let context = ModelContext(try openStore(url))
+            let service = makeService { entry in
+                context.insert(entry)
+                try context.save()
+            }
+            _ = try service.clockIn(at: tappedStart).get()
+            userDefaults.notes = "Early shift"
+            try service.editStart(from: tappedStart, to: actualStart, now: tappedStart).get()
+            XCTAssertEqual(service.loadSnapshot(now: tappedStart).clockInDuration, 3600)
+            _ = try service.clockOut(at: tappedEnd).get()
+        }
+
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        var reloads = 0
+        let service = TimeClockActionService(userDefaults: defaults, reloadWidgets: { reloads += 1 })
+        let tomorrow = tappedEnd.addingTimeInterval(86400)
+        let id = try XCTUnwrap(service.loadSnapshot(now: tomorrow).lastClockOutID)
+        do {
+            let context = ModelContext(try openStore(url))
+            let matching = FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.persistentModelID == id })
+            let entry = try XCTUnwrap(try context.fetch(matching).first)
+            try service.editEnd(of: entry, from: tappedEnd, to: actualEnd.addingTimeInterval(60))
+            XCTAssertEqual(reloads, 1)
+            XCTAssertTrue(service.loadSnapshot(now: tomorrow).canClockIn)
+            XCTAssertEqual(service.loadSnapshot(now: tomorrow).lastClockOutID, id)
+            XCTAssertThrowsError(try service.editEnd(of: entry, from: tappedEnd, to: tappedEnd))
+        }
+
+        let entries = try ModelContext(openStore(url)).fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.start, actualStart)
+        XCTAssertEqual(entries.first?.end, actualEnd)
+        XCTAssertEqual(entries.first?.notes, "Early shift")
+        XCTAssertEqual(entries.totalOnTheClock, 8 * 3600)
+        _ = try service.clockIn(at: tomorrow).get()
+        XCTAssertNil(defaults.lastClockOutID)
+    }
+
+    func testEndCorrectionCannotChangeAnotherEntryOrRemoveLegacyDeductions() throws {
+        let context = ModelContext(Previewing.modelContainer)
+        let service = makeService { entry in
+            context.insert(entry)
+            try context.save()
+        }
+        let start = makeDate(hour: 8, minute: 0)
+        let original = makeDate(hour: 17, minute: 0)
+        let other = TimeEntry(from: start, to: original)
+        context.insert(other)
+        _ = try service.clockIn(at: start).get()
+        userDefaults.breaks = [BreakEntry(start: makeDate(hour: 12, minute: 0), end: makeDate(hour: 13, minute: 0))]
+        _ = try service.clockOut(at: original).get()
+
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>())
+        let last = try XCTUnwrap(entries.first { $0.persistentModelID == userDefaults.lastClockOutID })
+        let corrected = makeDate(hour: 16, minute: 0)
+        XCTAssertThrowsError(try service.editEnd(of: other, from: original, to: corrected))
+        XCTAssertThrowsError(try service.editEnd(of: last, from: original, to: start))
+        XCTAssertThrowsError(try service.editEnd(of: last, from: original, to: makeDate(hour: 12, minute: 30)))
+        XCTAssertEqual(last.end, original)
+        try service.editEnd(of: last, from: original, to: corrected)
+        XCTAssertEqual(last.onTheClock, 7 * 3600)
+        XCTAssertEqual(other.end, original)
+        context.delete(last)
+        XCTAssertThrowsError(try service.editEnd(of: last, from: corrected, to: original))
     }
 
     func testTwoSessionsOnTheSameDayTotalEightHours() throws {

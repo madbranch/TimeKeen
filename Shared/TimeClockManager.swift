@@ -1,131 +1,79 @@
 import Foundation
+import SwiftData
 import SwiftUI
 import WidgetKit
 
-/// A shared manager class for clock-in/clock-out state and logic,
-/// used by both CurrentTimeEntryView and PayPeriodDetails to avoid code duplication.
+/// The clock and timesheet share one snapshot and one guard against double taps.
+@MainActor
 @Observable
 final class TimeClockManager {
-    private static let widgetKind = "TimeKeenWidgetExtension"
+    private let service: TimeClockActionService
+    private var lastTap: ContinuousClock.Instant?
+    private(set) var snapshot: TimeClockSnapshot
+    var error: TimeClockActionError?
 
-    // MARK: - Dependencies
-    
-    var dateProvider: DateProvider = RealDateProvider()
-    var modelContextInsert: ((TimeEntry) -> Void)?
-    
-    // MARK: - Published State (computed from AppStorage values)
-    
-    var clockInDuration: TimeInterval = .zero
-    var sinceClockIn: TimeInterval = .zero
-    
-    // MARK: - AppStorage-backed properties
-    
-    @ObservationIgnored
-    @AppStorage(SharedData.Keys.minuteInterval.rawValue, store: SharedData.userDefaults)
-    var minuteInterval = 15
-    
-    @ObservationIgnored
-    @AppStorage(SharedData.Keys.clockInState.rawValue, store: SharedData.userDefaults)
-    var clockInState = ClockInState.clockedOut
-    
-    @ObservationIgnored
-    @AppStorage(SharedData.Keys.clockInDate.rawValue, store: SharedData.userDefaults)
-    var clockInDate = Date.now
-    
-    @ObservationIgnored
-    @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults)
-    var notes = ""
-    
-    // MARK: - UI State for date pickers
-    
-    var clockOutDate = Date.now
-    var minClockOutDate = Date.now
+    init(service: TimeClockActionService) {
+        self.service = service
+        snapshot = service.loadSnapshot(now: .now)
+    }
 
-    // MARK: - Initialization
-    
-    init() {}
-
-    private func makeActionService() -> TimeClockActionService {
+    static func actionService(context: ModelContext) -> TimeClockActionService {
         TimeClockActionService(
-            persistClockOut: { [modelContextInsert] timeEntry in
-                modelContextInsert?(timeEntry)
+            persistClockOut: { entry in
+                try context.transaction {
+                    context.insert(entry)
+                }
             },
-            reloadWidgets: Self.reloadWidgets
+            reloadWidgets: {
+                WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+            }
         )
     }
 
-    private func sync(from snapshot: TimeClockSnapshot) {
-        sinceClockIn = snapshot.sinceClockIn
-        clockInDuration = snapshot.clockInDuration
-    }
-    
-    // MARK: - Clock Duration Calculation
-    
-    func updateClockInDuration() {
-        sync(from: makeActionService().loadSnapshot(now: dateProvider.now))
-    }
-    
-    // MARK: - Time Rounding
-    
-    func getRoundedNow() -> Date {
-        makeActionService().roundedDate(for: dateProvider.now)
-    }
-    
-    // MARK: - Clock In
-    
-    func clockIn(at date: Date) {
-        guard case let .success(result) = makeActionService().clockIn(at: date) else {
-            return
-        }
+    var clockInDuration: TimeInterval { max(0, snapshot.clockInDuration) }
 
-        sync(from: result.snapshot)
-    }
-    
-    // MARK: - Clock Out
-    
-    /// Prepares state for clocking out. Returns true if clock-out sheet should be shown.
-    func startClockingOut() -> Bool {
-        guard clockInState == .clockedInWorking else {
-            return false
-        }
-        
-        guard let newDate = Calendar.current.date(byAdding: .minute, value: minuteInterval, to: clockInDate) else {
-            return false
-        }
-        
-        minClockOutDate = Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: newDate)
-        clockOutDate = max(minClockOutDate, Calendar.current.getRoundedDate(minuteInterval: minuteInterval, from: dateProvider.now))
-        return true
-    }
-    
-    func clockOut(at end: Date, notes: String) {
-        guard case let .success(result) = makeActionService().clockOut(at: end, notes: notes) else {
-            return
-        }
-
-        sync(from: result.snapshot)
-    }
-    
-    // MARK: - Quick Actions
-    
-    func handle(_ quickAction: WorkAction) {
-        switch quickAction {
-        case .clockIn:
-            clockIn(at: getRoundedNow())
-        case .clockOut:
-            if startClockingOut() {
-                clockOut(at: clockOutDate, notes: notes)
-            }
-        }
-    }
-    
-    // MARK: - Widget
-    
-    static func reloadWidgets() {
-        WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+    func refresh(at date: Date) {
+        snapshot = service.loadSnapshot(now: date)
     }
 
-    func reloadWidget() {
-        Self.reloadWidgets()
+    func handle(_ action: WorkAction, at date: Date, tap: ContinuousClock.Instant = .now) {
+        // Measure taps independently of the selected time and the rounding interval.
+        if let lastTap, tap - lastTap < .milliseconds(600) { return }
+
+        let result = switch action {
+        case .clockIn: service.clockIn(at: date)
+        case .clockOut: service.clockOut(at: date)
+        }
+        switch result {
+        case let .success(mutation):
+            snapshot = mutation.snapshot
+            lastTap = tap
+            error = nil
+        case let .failure(failure):
+            error = failure
+            refresh(at: date)
+        }
+    }
+
+    func editStart(from original: Date, to date: Date, now: Date) throws {
+        defer { refresh(at: now) }
+        try service.editStart(from: original, to: date, now: now).get()
+    }
+
+    func editEnd(of entry: TimeEntry, from original: Date, to date: Date) throws {
+        try service.editEnd(of: entry, from: original, to: date)
+    }
+}
+
+extension View {
+    func clockErrorAlert(_ manager: TimeClockManager) -> some View {
+        alert("Clock Error", isPresented: Binding(
+            get: { manager.error != nil },
+            set: { if !$0 { manager.error = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(manager.error?.localizedDescription ?? "")
+        }
     }
 }

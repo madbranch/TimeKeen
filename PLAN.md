@@ -1,6 +1,6 @@
 # Time Keen development plan
 
-Time Keen helps people with flexible schedules meet a weekly hours target. A typical day has several work sessions. Starting or stopping one should take a single tap, even with only one hand free. At the end of the week, the daily totals should be easy to copy into an employer’s timesheet.
+Time Keen helps people with flexible schedules meet a weekly hours target. A typical day has several work sessions. Starting or stopping one should be easy with one hand, even when someone remembers late. At the end of the week, the daily totals should be easy to copy into an employer’s timesheet.
 
 ## How to use this plan
 
@@ -14,7 +14,8 @@ Resume any **In progress** task first. Otherwise, take the first unchecked task 
 
 - **Clock In and Clock Out are the only actions for tracking time.** Clock out for an interruption and back in when work resumes. Remove break controls and preserve previously recorded hours.
 - **The day can have many sessions.** Show the accumulated time for today and the week. Keep the current session visible without making it the only measure of progress.
-- **Keep rounding configurable.** The usual workflow uses the nearest 15 minutes. Corrections can happen later on the phone.
+- **Keep rounding configurable.** The usual workflow uses the nearest 15 minutes. If the start and end round to the same time, count one full interval.
+- **Make late taps easy to correct.** People often remember to clock in or out after the fact. Let them adjust the recorded time directly on the phone’s clock screen without a deadline. Keep older sessions editable in the timesheet.
 - **The Watch should work with the phone put away.** Prioritize fast clocking on the wrist. Current status and weekly hours come second.
 - **Use a Home Screen widget for quick checks.** Leave Live Activities out. The user chooses when to look at work time.
 - **Keep timesheet entry manual.** Fit the weekly summary to that task. Leave Jira integration, payroll calculations and paycheque verification out of scope.
@@ -25,10 +26,12 @@ The phases below are a proposed order for the redesign. Each checkbox describes 
 
 ### 1. Simplify the clock and protect existing hours
 
+One-tap clocking is still under evaluation during everyday use.
+
 - [x] Add regression tests in [TimeKeenTests](TimeKeenTests/TimeKeenTests.swift) for two ways of recording the same day. Working 08:00–12:00 and 13:00–17:00 should give the same eight hours as an older 08:00–17:00 entry with a one-hour break.
 - [x] Handle upgrades from the old break model. Test completed entries and an update during a break. Preserve notes and totals across relaunches and exports without counting time away as work.
 - [x] Remove break actions and wording from the app, quick actions, widget, and timesheet editor. Update English and French strings, sample data and screenshot tests.
-- [ ] Make clocking a single tap with a way to correct mistakes. Test rapid taps and a short session whose start and end round to the same time. Use the same rounding behaviour across entry points.
+- [x] Make clocking a single tap and let people adjust the running start or most recent clock-out time from the clock screen. Test late corrections, rapid taps and a short session whose start and end round to the same time. Use the same rounding behaviour across entry points.
 
 ### 2. Clock in and out from Apple Watch
 

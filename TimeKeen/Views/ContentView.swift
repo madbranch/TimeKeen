@@ -13,7 +13,8 @@ struct ContentView: View {
     var quickActionProvider: QuickActionProvider
     @State private var path: NavigationPath = .init()
     @AppStorage(SharedData.Keys.minuteInterval.rawValue, store: SharedData.userDefaults) var minuteInterval = 15
-    @Environment(\.modelContext) private var context
+    @Environment(TimeClockManager.self) private var clock
+    @Environment(\.dateProvider) private var dateProvider
     @State private var isEditingSettings = false
     @State private var payPeriod: ClosedRange<Date>?
     
@@ -23,7 +24,7 @@ struct ContentView: View {
     
     var body: some View {
         NavigationStack(path: $path) {
-            CurrentTimeEntryView(quickActionProvider: quickActionProvider, navigate: navigate)
+            CurrentTimeEntryView(navigate: navigate)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Settings", systemImage: "gear") {
@@ -65,6 +66,11 @@ struct ContentView: View {
                             }
                     }
                 }
+        }
+        .onChange(of: quickActionProvider.quickAction, initial: true) { _, action in
+            guard let action else { return }
+            quickActionProvider.quickAction = nil
+            clock.handle(action, at: dateProvider.now)
         }
         .onAppear {
             UIDatePicker.appearance().minuteInterval = minuteInterval

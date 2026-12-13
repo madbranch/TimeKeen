@@ -166,6 +166,26 @@
         }
       }
     },
+    "Choose an earlier start time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis une heure de début plus tôt."
+          }
+        }
+      }
+    },
+    "Clock Error" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreur de pointage"
+          }
+        }
+      }
+    },
     "Clock In" : {
       "comment" : "Quick action title for clocking in",
       "localizations" : {
@@ -194,16 +214,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencer à travailler maintenant"
-          }
-        }
-      }
-    },
-    "Clock In..." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commencer..."
           }
         }
       }
@@ -240,22 +250,22 @@
         }
       }
     },
-    "Clock Out..." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter..."
-          }
-        }
-      }
-    },
     "Clocked in at %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencé à %@"
+          }
+        }
+      }
+    },
+    "Clocked out at %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté à %@"
           }
         }
       }
@@ -310,6 +320,16 @@
         }
       }
     },
+    "Couldn’t save the new time. Please try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer la nouvelle heure. Réessaie."
+          }
+        }
+      }
+    },
     "CSV" : {
       "localizations" : {
         "fr" : {
@@ -356,6 +376,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durée"
+          }
+        }
+      }
+    },
+    "Edit End Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier l’heure de fin"
+          }
+        }
+      }
+    },
+    "Edit Start Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier l’heure de début"
           }
         }
       }
@@ -426,16 +466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exporter en JSON"
-          }
-        }
-      }
-    },
-    "Failed to clock in." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Échoué à commencer à travailler."
           }
         }
       }
@@ -523,22 +553,22 @@
         }
       }
     },
-    "No time provided for clock in." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune heure fournis."
-          }
-        }
-      }
-    },
     "Notes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -566,6 +596,16 @@
     "Rect" : {
 
     },
+    "Save" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer"
+          }
+        }
+      }
+    },
     "Schedule" : {
       "localizations" : {
         "fr" : {
@@ -586,22 +626,12 @@
         }
       }
     },
-    "Start" : {
+    "This session has changed. Reopen it to adjust the time." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débuter"
-          }
-        }
-      }
-    },
-    "Stop" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter"
+            "value" : "Cette session a changé. Rouvre-la pour ajuster l’heure."
           }
         }
       }
@@ -808,16 +838,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quand"
-          }
-        }
-      }
-    },
-    "When do you want to clock in?" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand voulez-vous commencer?"
           }
         }
       }

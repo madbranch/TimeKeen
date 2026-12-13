@@ -27,11 +27,12 @@ final class WatchTimeClockViewModel {
     }
 
     func clockOut() async {
+        guard !isProcessing else { return }
         isProcessing = true
         defer { isProcessing = false }
 
         do {
-            _ = try await clockOutClient.clockOut(at: actionService.roundedDate(for: .now))
+            _ = try await clockOutClient.clockOut(at: .now)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

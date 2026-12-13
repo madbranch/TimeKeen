@@ -7,7 +7,7 @@ struct ClockOut: AppIntent {
     static let description = IntentDescription("Clock out and stop working.")
     
     @Parameter(title: "When", description: "When to clock out.")
-    var when: Date
+    var when: Date?
     private let dateProvider: DateProvider
     
     init() {
@@ -23,15 +23,8 @@ struct ClockOut: AppIntent {
     
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let service = TimeClockActionService(
-            persistClockOut: { [modelContainer] timeEntry in
-                modelContainer.mainContext.insert(timeEntry)
-                try modelContainer.mainContext.save()
-            },
-            reloadWidgets: TimeClockManager.reloadWidgets
-        )
-
-        switch service.clockOut(at: when, notes: SharedData.userDefaults?.notes) {
+        let service = TimeClockManager.actionService(context: modelContainer.mainContext)
+        switch service.clockOut(at: when ?? dateProvider.now) {
         case let .success(mutation):
             return Calendar.current.isDate(mutation.effectiveDate, inSameDayAs: dateProvider.now)
             ? .result(dialog: "Clocking out at \(Formatting.startEndFormatter.string(from: mutation.effectiveDate))")

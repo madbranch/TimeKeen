@@ -20,7 +20,7 @@ struct TimeClockButton: ButtonStyle {
 #Preview {
     Button {
     } label: {
-        Text("Clock In...")
+        Text("Clock In")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding()
     }

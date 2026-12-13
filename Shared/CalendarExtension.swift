@@ -45,12 +45,12 @@ extension Calendar {
     }
     
     func getRoundedDate(minuteInterval: Int, from date: Date) -> Date {
-        let components = self.dateComponents([.minute], from: date)
-        let minutes = components.minute ?? 0
-        let roundedMinutes = ((minutes + (minuteInterval / 2)) / minuteInterval) * minuteInterval
-        var roundedComponents = self.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-        roundedComponents.minute = roundedMinutes
-        roundedComponents.second = 0
-        return self.date(from: roundedComponents) ?? date
+        guard minuteInterval > 0, let minute = dateInterval(of: .minute, for: date) else { return date }
+        // Measure from the previous interval boundary so seconds count
+        // toward the midpoint, including for one-minute rounding.
+        let remainder = component(.minute, from: date) % minuteInterval
+        let lower = minute.start.addingTimeInterval(-TimeInterval(remainder * 60))
+        let interval = TimeInterval(minuteInterval) * 60
+        return date.timeIntervalSince(lower) < interval / 2 ? lower : lower.addingTimeInterval(interval)
     }
 }

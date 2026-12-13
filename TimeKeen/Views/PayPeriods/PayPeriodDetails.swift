@@ -6,15 +6,11 @@ import WidgetKit
 
 struct PayPeriodDetails: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dateProvider) private var dateProvider
     @Query var timeEntries: [TimeEntry]
     private let payPeriod: ClosedRange<Date>
 
-    @State private var timeClockManager = TimeClockManager()
-
-    // Clock-out sheet state
-    @State private var isClockingOut = false
+    @Environment(TimeClockManager.self) private var clock
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -31,18 +27,19 @@ struct PayPeriodDetails: View {
                 .groupByDay()
 
             // Determine if the clock-in day already exists in the grouped days
-            let clockInDayOnly = Calendar.current.dateOnly(from: timeClockManager.clockInDate)
+            let runningStart = clock.snapshot.clockInDate.flatMap { payPeriod.contains($0) ? $0 : nil }
+            let clockInDayOnly = runningStart.flatMap { Calendar.current.dateOnly(from: $0) }
             let hasClockInDayInGroups = grouped.contains { $0.id == clockInDayOnly }
             
             // If the running clock-in belongs to a day that has no existing entries, show it as its own day section and include duration in its header
-            if shouldShowCurrentClockedIn && !hasClockInDayInGroups {
+            if let runningStart, !hasClockInDayInGroups {
                 Section {
-                    currentRunningRow
+                    currentRunningRow(start: runningStart)
                 } header: {
                     HStack {
-                        Text(timeClockManager.clockInDate.formatted(date: .complete, time: .omitted))
+                        Text(runningStart.formatted(date: .complete, time: .omitted))
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(Formatting.timeIntervalFormatter.string(from: timeClockManager.clockInDuration) ?? "")
+                        Text(Formatting.timeIntervalFormatter.string(from: clock.clockInDuration) ?? "")
                     }
                 }
             }
@@ -50,12 +47,12 @@ struct PayPeriodDetails: View {
             // Iterate groups and inject the running entry into its matching day (and include its duration in the header totals)
             ForEach(grouped) { dayGroup in
                 let isClockInDay = dayGroup.id == clockInDayOnly
-                let extraForHeader: TimeInterval = (shouldShowCurrentClockedIn && isClockInDay) ? timeClockManager.clockInDuration : .zero
+                let extraForHeader: TimeInterval = isClockInDay ? clock.clockInDuration : .zero
 
                 Section {
                     // If this is the clock-in day and we're currently clocked in, show a running row at the top of the day's section
-                    if shouldShowCurrentClockedIn && isClockInDay {
-                        currentRunningRow
+                    if let runningStart, isClockInDay {
+                        currentRunningRow(start: runningStart)
                     }
 
                     ForEach(dayGroup.entries) { timeEntry in
@@ -77,54 +74,25 @@ struct PayPeriodDetails: View {
         }
         .navigationTitle("\(Formatting.yearlessDateformatter.string(from: payPeriod.lowerBound)) - \(Formatting.yearlessDateformatter.string(from: payPeriod.upperBound))")
         .onAppear {
-            timeClockManager.dateProvider = dateProvider
-            timeClockManager.modelContextInsert = { context.insert($0) }
-            timeClockManager.updateClockInDuration()
+            clock.refresh(at: dateProvider.now)
         }
         .onReceive(timer) { _ in
-            timeClockManager.updateClockInDuration()
+            clock.refresh(at: dateProvider.now)
         }
-        // Clock-out sheet (same UI as in CurrentTimeEntryView)
-        .sheet(isPresented: $isClockingOut) { [minClockOutDate = timeClockManager.minClockOutDate, minuteInterval = timeClockManager.minuteInterval] in
-            NavigationStack {
-                IntervalDatePicker(selection: $timeClockManager.clockOutDate, minuteInterval: minuteInterval, in: minClockOutDate..., displayedComponents: [.date, .hourAndMinute], style: .wheels)
-                    .accessibilityIdentifier("ClockOutDatePicker")
-                    .navigationTitle("Clock Out")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Stop") {
-                                timeClockManager.clockOut(at: timeClockManager.clockOutDate, notes: timeClockManager.notes)
-                                isClockingOut = false
-                            }
-                            .accessibilityIdentifier("ClockOutStopButton")
-                        }
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel", role: .cancel) {
-                                isClockingOut = false
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium])
-        }
+        .clockErrorAlert(clock)
     }
 
-    private var currentRunningRow: some View {
+    private func currentRunningRow(start: Date) -> some View {
         Button {
-            isClockingOut = timeClockManager.startClockingOut()
+            clock.handle(.clockOut, at: dateProvider.now)
         } label: {
-            CurrentRunningRow(start: timeClockManager.clockInDate, duration: timeClockManager.clockInDuration)
+            CurrentRunningRow(start: start, duration: clock.clockInDuration)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier("CurrentClockedInRow")
         .buttonStyle(.plain)
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-    }
-
-    private var shouldShowCurrentClockedIn: Bool {
-        return payPeriod.contains(timeClockManager.clockInDate) && timeClockManager.clockInState == .clockedInWorking
     }
 }
 
@@ -138,6 +106,9 @@ private struct CurrentRunningRow: View {
             Spacer()
             Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "")
                 .foregroundStyle(.secondary)
+            Text("Clock Out")
+                .foregroundStyle(.tint)
+                .fontWeight(.medium)
         }
     }
 }
@@ -153,4 +124,5 @@ private struct CurrentRunningRow: View {
 
     return PayPeriodDetails(for: from...to)
         .modelContainer(container)
+        .environment(TimeClockManager(service: TimeClockManager.actionService(context: container.mainContext)))
 }

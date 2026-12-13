@@ -68,15 +68,8 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
             return (false, "Phone app is not ready.")
         }
 
-        let service = TimeClockActionService(
-            persistClockOut: { timeEntry in
-                modelContainer.mainContext.insert(timeEntry)
-                try modelContainer.mainContext.save()
-            },
-            reloadWidgets: TimeClockManager.reloadWidgets
-        )
-
-        switch service.clockOut(at: Date(timeIntervalSince1970: timestamp), notes: SharedData.userDefaults?.notes) {
+        let service = TimeClockManager.actionService(context: modelContainer.mainContext)
+        switch service.clockOut(at: Date(timeIntervalSince1970: timestamp)) {
         case let .success(result):
             return (true, "Clocked out at \(Formatting.startEndFormatter.string(from: result.effectiveDate)).")
         case let .failure(error):
