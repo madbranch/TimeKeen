@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import SwiftUI
 import SwiftData
@@ -9,25 +8,36 @@ struct PayPeriodDetails: View {
     @Query var timeEntries: [TimeEntry]
     private let payPeriod: ClosedRange<Date>
     private let workWeek: Calendar
+    private let alongsideClock: Bool
     @State private var selectedWeek: ClosedRange<Date>?
 
     @Environment(TimeClockManager.self) private var clock
 
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-
-    init(for payPeriod: ClosedRange<Date>, workWeek: Calendar) {
+    init(for payPeriod: ClosedRange<Date>, workWeek: Calendar, alongsideClock: Bool = false) {
         self.payPeriod = payPeriod
         self.workWeek = workWeek
+        self.alongsideClock = alongsideClock
         _timeEntries = Query(filter: TimeEntry.overlapping(payPeriod.timesheetInterval),
                              sort: \TimeEntry.start, order: .reverse)
     }
 
     var body: some View {
+        if alongsideClock {
+            timesheet
+                .contentMargins(.horizontal, 12, for: .scrollContent)
+        } else {
+            timesheet
+                .navigationTitle(title(for: payPeriod))
+                .clockErrorAlert(clock)
+        }
+    }
+
+    private var timesheet: some View {
         let now = dateProvider.now
         let weeks = TimesheetWeek.ranges(in: payPeriod, calendar: workWeek)
-        let range = selectedWeek ?? weeks.first { $0.contains(now) } ?? weeks[0]
+        let range = weeks.first { $0 == selectedWeek } ?? weeks.first { $0.contains(now) } ?? weeks[0]
         let week = TimesheetWeek(range: range, entries: timeEntries, clock: clock.snapshot, now: now, calendar: workWeek)
-        List {
+        return List {
             Section {
                 if weeks.count > 1 {
                     Picker("Week", selection: Binding(get: { range }, set: { selectedWeek = $0 })) {
@@ -37,6 +47,11 @@ struct PayPeriodDetails: View {
                     }
                 }
                 TimesheetSummary(week: week)
+            } header: {
+                if alongsideClock {
+                    Text(title(for: payPeriod))
+                        .accessibilityIdentifier("InlineTimesheetTitle")
+                }
             } footer: {
                 if week.hasRoundingDifference {
                     Text("Daily decimal hours are rounded. The total uses the full minutes worked.")
@@ -71,14 +86,6 @@ struct PayPeriodDetails: View {
                 }
             }
         }
-        .navigationTitle(title(for: payPeriod))
-        .onAppear {
-            clock.refresh(at: dateProvider.now)
-        }
-        .onReceive(timer) { _ in
-            clock.refresh(at: dateProvider.now)
-        }
-        .clockErrorAlert(clock)
     }
 
     private func title(for dates: ClosedRange<Date>) -> String {

@@ -58,7 +58,7 @@ One-tap clocking is still under evaluation during everyday use.
 ### 4. Adapt and test the interface
 
 - [x] Check the current Xcode build warnings and run the [TimeKeen test plan](TimeKeen.xctestplan). Resolve regressions on the supported iOS and watchOS versions.
-- [ ] Adapt the layout for compact iPhones and iPhone Duo. Use extra width for the timesheet alongside the clock. Verify folding, unfolding and resizing preserve the active session and edits.
+- [x] Adapt the layout for compact iPhones and iPhone Duo. Use extra width for the timesheet alongside the clock. Verify folding, unfolding and resizing preserve the active session and edits.
 - [ ] Test the main workflow on iPhone and Apple Watch in English and French with large text and VoiceOver. Check that the primary action stays easy to reach on smaller Watch displays.
 - [ ] On a physical Watch, check the app icon and Modular complication after installation and upgrade. With the Watch app closed, clock in and out on the iPhone and verify the ring updates without reopening the Watch app.
 - [ ] Test with the iPhone locked, out of reach and reconnected. Restart each device with work waiting to sync. Verify both clocks agree and each session is saved once.

@@ -1,4 +1,3 @@
-import Combine
 import SwiftData
 import SwiftUI
 
@@ -6,26 +5,25 @@ struct CurrentTimeEntryView: View {
     @Environment(TimeClockManager.self) private var clock
     @Environment(\.dateProvider) private var dateProvider
     @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults) private var notes = ""
-    @State private var now = Date.now
+    let now: Date
     let workWeek: Calendar
     let navigate: () -> Void
     let showSettings: () -> Void
-
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var working: Bool { clock.snapshot.clockInState == .clockedInWorking }
 
     var body: some View {
         VStack(spacing: 12) {
             GeometryReader { geometry in
+                let spacing: CGFloat = geometry.size.height < 420 ? 8 : 20
                 ScrollView {
                     VStack(spacing: 0) {
-                        Spacer(minLength: 20)
+                        Spacer(minLength: spacing)
                         TimeSheetOnTheClockView(now: now, calendar: workWeek, navigate: navigate,
                                                 showSettings: showSettings)
-                        Spacer(minLength: 24)
+                        Spacer(minLength: spacing)
                         sessionDetails
-                        Spacer(minLength: 20)
+                        Spacer(minLength: spacing)
                     }
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
@@ -79,14 +77,7 @@ struct CurrentTimeEntryView: View {
             case .clockedInTakingABreak: nil
             }
         }
-        .onAppear { refresh() }
-        .onReceive(timer) { _ in refresh() }
         .clockErrorAlert(clock)
-    }
-
-    private func refresh() {
-        now = dateProvider.now
-        clock.refresh(at: now)
     }
 
     @ViewBuilder

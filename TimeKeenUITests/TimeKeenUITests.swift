@@ -2,6 +2,51 @@ import XCTest
 
 @MainActor
 final class TimeKeenUITests: XCTestCase {
+    func testResizingKeepsRunningSessionNotesAndUnsavedStartTime() {
+        continueAfterFailure = false
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        defer { device.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
+        app.launch()
+
+        app.buttons["ClockInButton"].tap()
+        let notes = app.textFields["Notes"]
+        notes.tap()
+        notes.typeText("Planning\n")
+        app.buttons["EditStartButton"].tap()
+        let minutes = app.datePickers["ClockInDatePicker"].pickerWheels.element(boundBy: 2)
+        minutes.adjust(toPickerWheelValue: "15")
+        device.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["SaveStartButton"].isEnabled)
+        app.buttons["SaveStartButton"].tap()
+
+        let clockOut = app.buttons["ClockOutButton"]
+        XCTAssertTrue(clockOut.isHittable)
+        let timesheet = app.staticTexts["InlineTimesheetTitle"]
+        // The outer Duo display can remain in portrait after a device rotation.
+        if app.windows.firstMatch.frame.width >= 640 {
+            XCTAssertTrue(timesheet.waitForExistence(timeout: 5))
+            XCTAssertEqual(timesheet.label, "Sep 9 – Sep 15")
+            XCTAssertLessThan(clockOut.frame.maxX, timesheet.frame.minX)
+            XCTAssertTrue(app.staticTexts["18.43"].exists)
+        } else {
+            XCTAssertFalse(timesheet.exists)
+            XCTAssertTrue(app.buttons["OnTheClockViewButton"].label.contains("18h 26m of 40h"))
+        }
+        XCTAssertEqual(notes.value as? String, "Planning")
+
+        device.orientation = .portrait
+        XCTAssertTrue(app.buttons["EditStartButton"].label.contains("9:15"))
+        XCTAssertEqual(notes.value as? String, "Planning")
+        clockOut.tap()
+        app.buttons["OnTheClockViewButton"].tap()
+        XCTAssertTrue(app.staticTexts["18.50"].waitForExistence(timeout: 5))
+        app.buttons.matching(identifier: "TimeEntryLink").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Planning"].waitForExistence(timeout: 5))
+    }
+
     func testDailyTotalsMatchClockAndShowBothFormats() {
         continueAfterFailure = false
         let app = XCUIApplication()

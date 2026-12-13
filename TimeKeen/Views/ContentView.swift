@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import SwiftData
 
@@ -19,6 +20,8 @@ struct ContentView: View {
     @Environment(\.calendar) private var calendar
     @State private var isEditingSettings = false
     @State private var payPeriod: ClosedRange<Date>?
+    @State private var now = Date.now
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     init(quickActionProvider: QuickActionProvider) {
         self.quickActionProvider = quickActionProvider
@@ -27,11 +30,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack(path: $path) {
             let workWeek = schedule.workWeek(in: calendar)
-            CurrentTimeEntryView(workWeek: workWeek, navigate: {
-                payPeriod = schedule.range(containing: dateProvider.now, calendar: calendar)
-            }, showSettings: {
-                isEditingSettings = true
-            })
+            clockScreen(workWeek: workWeek)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Settings", systemImage: "gear") {
@@ -84,6 +83,36 @@ struct ContentView: View {
         }
         .onAppear {
             UIDatePicker.appearance().minuteInterval = minuteInterval
+            refresh()
+        }
+        .onReceive(timer) { _ in refresh() }
+    }
+
+    private func refresh() {
+        now = dateProvider.now
+        clock.refresh(at: now)
+    }
+
+    private func clockScreen(workWeek: Calendar) -> some View {
+        GeometryReader { geometry in
+            // Keep the clock and its presented editor in place across width changes.
+            // Reserve at least 300 points for the clock and 340 for the timesheet.
+            let width = geometry.size.width
+            let showsTimesheet = width >= 640
+            HStack(spacing: 0) {
+                CurrentTimeEntryView(now: now, workWeek: workWeek, navigate: {
+                    payPeriod = schedule.range(containing: dateProvider.now, calendar: calendar)
+                }, showSettings: {
+                    isEditingSettings = true
+                })
+                .frame(width: showsTimesheet ? max(300, width * 0.45) : width)
+
+                if showsTimesheet {
+                    Divider()
+                    PayPeriodDetails(for: schedule.range(containing: now, calendar: calendar),
+                                     workWeek: workWeek, alongsideClock: true)
+                }
+            }
         }
     }
 }
