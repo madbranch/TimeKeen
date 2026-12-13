@@ -35,7 +35,8 @@ One-tap clocking is still under evaluation during everyday use.
 
 ### 2. Clock in and out from Apple Watch
 
-- [ ] Sync both actions in both directions. Start on either device, stop on the other and verify one saved session with matching times.
+- [x] Sync both actions in both directions. Start on either device, stop on the other and verify one saved session with matching times.
+- [x] Add a small circular Time Keen complication to the Modular watch face. Tap it to open the clock and highlight the icon while clocked in.
 - [ ] Save actions when the phone is unreachable. Test reconnection, retries and conflicting taps without silently dropping or duplicating work.
 - [ ] Give the Watch one prominent action with haptic feedback and clear clock status. Verify a full session on a paired Watch without taking out the phone.
 
@@ -61,4 +62,4 @@ One-tap clocking is still under evaluation during everyday use.
 
 ## Ideas to revisit
 
-Projected finish time, an interactive widget, Watch complications, optional target alerts and carrying extra hours into another week are candidates for later. Move an idea into the checklist only when it becomes a priority.
+Projected finish time, an interactive widget, a larger Watch complication, optional target alerts and carrying extra hours into another week are candidates for later. Move an idea into the checklist only when it becomes a priority.

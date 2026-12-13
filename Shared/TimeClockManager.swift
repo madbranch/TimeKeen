@@ -9,6 +9,7 @@ import WidgetKit
 final class TimeClockManager {
     private let service: TimeClockActionService
     private var lastTap: ContinuousClock.Instant?
+    @ObservationIgnored var didChange: (() -> Void)?
     private(set) var snapshot: TimeClockSnapshot
     var error: TimeClockActionError?
 
@@ -40,28 +41,41 @@ final class TimeClockManager {
         // Measure taps independently of the selected time and the rounding interval.
         if let lastTap, tap - lastTap < .milliseconds(600) { return }
 
+        switch perform(action, at: date) {
+        case .success:
+            lastTap = tap
+            error = nil
+        case let .failure(failure):
+            error = failure
+        }
+    }
+
+    // Watch requests and shortcuts specify an action, independent of local button taps.
+    func perform(_ action: WorkAction, at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
         let result = switch action {
         case .clockIn: service.clockIn(at: date)
         case .clockOut: service.clockOut(at: date)
         }
         switch result {
-        case let .success(mutation):
+        case .success(let mutation):
             snapshot = mutation.snapshot
-            lastTap = tap
-            error = nil
-        case let .failure(failure):
-            error = failure
+            didChange?()
+        case .failure:
             refresh(at: date)
         }
+        return result
     }
 
     func editStart(from original: Date, to date: Date, now: Date) throws {
-        defer { refresh(at: now) }
-        try service.editStart(from: original, to: date, now: now).get()
+        let result = service.editStart(from: original, to: date, now: now)
+        refresh(at: now)
+        try result.get()
+        didChange?()
     }
 
     func editEnd(of entry: TimeEntry, from original: Date, to date: Date) throws {
         try service.editEnd(of: entry, from: original, to: date)
+        didChange?()
     }
 }
 

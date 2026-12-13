@@ -1,0 +1,39 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Open the clock. A ring means you’re clocked in." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez la pointeuse. Un anneau indique que vous avez commencé à travailler."
+          }
+        }
+      }
+    },
+    "Time Keen" : {
+      "shouldTranslate" : false
+    },
+    "Time Keen, clocked in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Keen, pointage en cours"
+          }
+        }
+      }
+    },
+    "Time Keen, clocked out" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Keen, pointage arrêté"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

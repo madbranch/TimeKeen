@@ -30,7 +30,7 @@
 		77A100000000000000000101 /* TimeKeenWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000201 /* TimeKeenWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		77A100000000000000000102 /* TimeKeenWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000202 /* TimeKeenWatchApp.swift */; };
 		77A100000000000000000103 /* WatchClockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000203 /* WatchClockView.swift */; };
-		77A100000000000000000104 /* WatchClockOutClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000204 /* WatchClockOutClient.swift */; };
+		77A100000000000000000104 /* WatchClockClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000204 /* WatchClockClient.swift */; };
 		77A100000000000000000105 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000206 /* Assets.xcassets */; };
 		77A100000000000000000106 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 666F8AF22E881685000EA4C6 /* AppIcon.icon */; };
 		77A100000000000000000107 /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E592C5EBB8400E8C43F /* SharedData.swift */; };
@@ -51,10 +51,12 @@
 		77A100000000000000000116 /* TimeClockSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020A /* TimeClockSnapshot.swift */; };
 		77A100000000000000000117 /* TimeClockActionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A100000000000000000209 /* TimeClockActionService.swift */; };
 		77A100000000000000000118 /* TimeClockSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020A /* TimeClockSnapshot.swift */; };
+		77A100000000000000000119 /* WatchClockSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020B /* WatchClockSync.swift */; };
+		77A10000000000000000011A /* WatchClockSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020B /* WatchClockSync.swift */; };
+		77A10000000000000000011B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 66411CFA2C5134490050FDFB /* Localizable.xcstrings */; };
 		664113252CD646AB0065E014 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 664113242CD646AB0065E014 /* WidgetKit.framework */; };
 		664113272CD646AB0065E014 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 664113262CD646AB0065E014 /* SwiftUI.framework */; };
 		664113322CD646AC0065E014 /* TimeKeenWidgetExtensionExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 664113222CD646AB0065E014 /* TimeKeenWidgetExtensionExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		664113382CD64D860065E014 /* ClockIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6631C4932C7B50A70082D770 /* ClockIn.swift */; };
 		664113392CD64DAA0065E014 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D2C5A52C8C54D4004C145D /* DateProvider.swift */; };
 		6641133A2CD64DBD0065E014 /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E592C5EBB8400E8C43F /* SharedData.swift */; };
 		6641133B2CD64DC90065E014 /* ClockInState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 669393E32986B2BD00CC661C /* ClockInState.swift */; };
@@ -112,6 +114,11 @@
 		66D2335D2D56AE3D00F9B0CD /* TimeCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D2335B2D56AE0F00F9B0CD /* TimeCategory.swift */; };
 		66D2C5A62C8C54D4004C145D /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D2C5A52C8C54D4004C145D /* DateProvider.swift */; };
 		66D2C5A82C8C550A004C145D /* QuickActionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D2C5A72C8C550A004C145D /* QuickActionProvider.swift */; };
+		77B200000000000000000101 /* TimeKeenComplication.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 77B200000000000000000201 /* TimeKeenComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		77B200000000000000000102 /* TimeKeenComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B200000000000000000202 /* TimeKeenComplication.swift */; };
+		77B200000000000000000103 /* WatchClockSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020B /* WatchClockSync.swift */; };
+		77B200000000000000000104 /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E592C5EBB8400E8C43F /* SharedData.swift */; };
+		77B200000000000000000106 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 77B200000000000000000204 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -150,6 +157,13 @@
 			remoteGlobalIDString = 77A100000000000000000701;
 			remoteInfo = TimeKeenWatch;
 		};
+		77B200000000000000000501 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6693595F29606A3900DEDD35 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 77B200000000000000000701;
+			remoteInfo = TimeKeenComplication;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -167,12 +181,23 @@
 		77A100000000000000000401 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
 				77A100000000000000000101 /* TimeKeenWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		77B200000000000000000401 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				77B200000000000000000101 /* TimeKeenComplication.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -201,13 +226,14 @@
 		77A100000000000000000201 /* TimeKeenWatch.app */ = {isa = PBXFileReference; explicitFileType = "wrapper.application"; includeInIndex = 0; path = TimeKeenWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		77A100000000000000000202 /* TimeKeenWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeKeenWatchApp.swift; sourceTree = "<group>"; };
 		77A100000000000000000203 /* WatchClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchClockView.swift; sourceTree = "<group>"; };
-		77A100000000000000000204 /* WatchClockOutClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchClockOutClient.swift; sourceTree = "<group>"; };
+		77A100000000000000000204 /* WatchClockClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchClockClient.swift; sourceTree = "<group>"; };
 		77A100000000000000000205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		77A100000000000000000206 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		77A100000000000000000207 /* TimeKeenWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TimeKeenWatch.entitlements; sourceTree = "<group>"; };
 		77A100000000000000000208 /* PhoneWatchConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchConnectivityManager.swift; sourceTree = "<group>"; };
 		77A100000000000000000209 /* TimeClockActionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeClockActionService.swift; sourceTree = "<group>"; };
 		77A10000000000000000020A /* TimeClockSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeClockSnapshot.swift; sourceTree = "<group>"; };
+		77A10000000000000000020B /* WatchClockSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchClockSync.swift; sourceTree = "<group>"; };
 		664113222CD646AB0065E014 /* TimeKeenWidgetExtensionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimeKeenWidgetExtensionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		664113242CD646AB0065E014 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		664113262CD646AB0065E014 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -257,6 +283,9 @@
 		66D2335B2D56AE0F00F9B0CD /* TimeCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeCategory.swift; sourceTree = "<group>"; };
 		66D2C5A52C8C54D4004C145D /* DateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProvider.swift; sourceTree = "<group>"; };
 		66D2C5A72C8C550A004C145D /* QuickActionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionProvider.swift; sourceTree = "<group>"; };
+		77B200000000000000000201 /* TimeKeenComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimeKeenComplication.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		77B200000000000000000202 /* TimeKeenComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeKeenComplication.swift; sourceTree = "<group>"; };
+		77B200000000000000000204 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -304,6 +333,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		77B200000000000000000403 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -344,6 +380,7 @@
 				77A100000000000000000209 /* TimeClockActionService.swift */,
 				665E7E5B2F06C00000E8C43F /* TimeClockManager.swift */,
 				77A10000000000000000020A /* TimeClockSnapshot.swift */,
+				77A10000000000000000020B /* WatchClockSync.swift */,
 				66D2335B2D56AE0F00F9B0CD /* TimeCategory.swift */,
 				662294B12C4466B1005707D1 /* TimeEntry.swift */,
 				662294AF2C440196005707D1 /* TimeEntryExtension.swift */,
@@ -395,7 +432,7 @@
 				77A100000000000000000207 /* TimeKeenWatch.entitlements */,
 				77A100000000000000000202 /* TimeKeenWatchApp.swift */,
 				77A100000000000000000203 /* WatchClockView.swift */,
-				77A100000000000000000204 /* WatchClockOutClient.swift */,
+				77A100000000000000000204 /* WatchClockClient.swift */,
 			);
 			path = TimeKeenWatch;
 			sourceTree = "<group>";
@@ -412,6 +449,7 @@
 				6693598029606A3A00DEDD35 /* TimeKeenTests */,
 				6693598A29606A3A00DEDD35 /* TimeKeenUITests */,
 				77A100000000000000000301 /* TimeKeenWatch */,
+				77B200000000000000000301 /* TimeKeenComplication */,
 				6623FA902D24261F005BE907 /* TimeKeenWidgetExtension */,
 				664113232CD646AB0065E014 /* Frameworks */,
 				6693596829606A3900DEDD35 /* Products */,
@@ -424,6 +462,7 @@
 			children = (
 				6693596729606A3900DEDD35 /* TimeKeen.app */,
 				77A100000000000000000201 /* TimeKeenWatch.app */,
+				77B200000000000000000201 /* TimeKeenComplication.appex */,
 				6693597D29606A3A00DEDD35 /* TimeKeenTests.xctest */,
 				6693598729606A3A00DEDD35 /* TimeKeenUITests.xctest */,
 				66CBF2112C8BFA3B002DB7B9 /* TimeKeenUISnapshots.xctest */,
@@ -503,6 +542,15 @@
 				66CBF2132C8BFB08002DB7B9 /* TimeKeenUISnapshots.swift */,
 			);
 			path = TimeKeenUISnapshots;
+			sourceTree = "<group>";
+		};
+		77B200000000000000000301 /* TimeKeenComplication */ = {
+			isa = PBXGroup;
+			children = (
+				77B200000000000000000202 /* TimeKeenComplication.swift */,
+				77B200000000000000000204 /* Localizable.xcstrings */,
+			);
+			path = TimeKeenComplication;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -611,10 +659,12 @@
 				77A100000000000000000402 /* Sources */,
 				77A100000000000000000403 /* Frameworks */,
 				77A100000000000000000404 /* Resources */,
+				77B200000000000000000401 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				77B200000000000000000601 /* PBXTargetDependency */,
 			);
 			name = TimeKeenWatch;
 			packageProductDependencies = (
@@ -622,6 +672,23 @@
 			productName = TimeKeenWatch;
 			productReference = 77A100000000000000000201 /* TimeKeenWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		77B200000000000000000701 /* TimeKeenComplication */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 77B200000000000000000901 /* Build configuration list for PBXNativeTarget "TimeKeenComplication" */;
+			buildPhases = (
+				77B200000000000000000402 /* Sources */,
+				77B200000000000000000403 /* Frameworks */,
+				77B200000000000000000404 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TimeKeenComplication;
+			productName = TimeKeenComplication;
+			productReference = 77B200000000000000000201 /* TimeKeenComplication.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -673,6 +740,7 @@
 				6693598629606A3A00DEDD35 /* TimeKeenUITests */,
 				66CBF2052C8BFA3B002DB7B9 /* TimeKeenUISnapshots */,
 				77A100000000000000000701 /* TimeKeenWatch */,
+				77B200000000000000000701 /* TimeKeenComplication */,
 				664113212CD646AB0065E014 /* TimeKeenWidgetExtensionExtension */,
 			);
 		};
@@ -706,6 +774,7 @@
 			files = (
 				77A100000000000000000106 /* AppIcon.icon in Resources */,
 				77A100000000000000000105 /* Assets.xcassets in Resources */,
+				77A10000000000000000011B /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -730,6 +799,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		77B200000000000000000404 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				77B200000000000000000106 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -747,7 +824,6 @@
 				77A100000000000000000118 /* TimeClockSnapshot.swift in Sources */,
 				6641133D2CD64DE50065E014 /* UserDefaultsExtension.swift in Sources */,
 				664113432CD64E840065E014 /* TimeEntry.swift in Sources */,
-				664113382CD64D860065E014 /* ClockIn.swift in Sources */,
 				664113392CD64DAA0065E014 /* DateProvider.swift in Sources */,
 				668248F72CE0D5610063EB33 /* BreakEntryExtension.swift in Sources */,
 				66984B562D187658006C0886 /* PayPeriodGrouping.swift in Sources */,
@@ -772,6 +848,7 @@
 				77A100000000000000000115 /* TimeClockActionService.swift in Sources */,
 				665E7E5C2F06C00000E8C43F /* TimeClockManager.swift in Sources */,
 				77A100000000000000000116 /* TimeClockSnapshot.swift in Sources */,
+				77A100000000000000000119 /* WatchClockSync.swift in Sources */,
 				6631C48F2C7609700082D770 /* TimeSheetOnTheClockView.swift in Sources */,
 				66411CEE2C4EDE4D0050FDFB /* IntervalDatePicker.swift in Sources */,
 				66ADA40B2C5271F6002E6185 /* TimeEntrySharingView.swift in Sources */,
@@ -831,12 +908,13 @@
 				77A100000000000000000107 /* SharedData.swift in Sources */,
 				77A100000000000000000112 /* TimeClockActionService.swift in Sources */,
 				77A100000000000000000113 /* TimeClockSnapshot.swift in Sources */,
+				77A10000000000000000011A /* WatchClockSync.swift in Sources */,
 				77A10000000000000000010F /* TimeCategory.swift in Sources */,
 				77A100000000000000000110 /* TimeEntry.swift in Sources */,
 				77A100000000000000000102 /* TimeKeenWatchApp.swift in Sources */,
 				77A100000000000000000111 /* UserDefaultsExtension.swift in Sources */,
 				77A100000000000000000103 /* WatchClockView.swift in Sources */,
-				77A100000000000000000104 /* WatchClockOutClient.swift in Sources */,
+				77A100000000000000000104 /* WatchClockClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -867,6 +945,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		77B200000000000000000402 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				77B200000000000000000102 /* TimeKeenComplication.swift in Sources */,
+				77B200000000000000000103 /* WatchClockSync.swift in Sources */,
+				77B200000000000000000104 /* SharedData.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -894,6 +982,11 @@
 			isa = PBXTargetDependency;
 			target = 77A100000000000000000701 /* TimeKeenWatch */;
 			targetProxy = 77A100000000000000000501 /* PBXContainerItemProxy */;
+		};
+		77B200000000000000000601 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 77B200000000000000000701 /* TimeKeenComplication */;
+			targetProxy = 77B200000000000000000501 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1332,6 +1425,7 @@
 		77A100000000000000000801 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = TimeKeenWatch/TimeKeenWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -1360,6 +1454,7 @@
 		77A100000000000000000802 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = TimeKeenWatch/TimeKeenWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -1382,6 +1477,64 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		77B200000000000000000801 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TimeKeenWatch/TimeKeenWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimeKeenWidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Time Keen";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.timekeen.TimeKeen.watchkitapp.TimeKeenClock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		77B200000000000000000802 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TimeKeenWatch/TimeKeenWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimeKeenWidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Time Keen";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.timekeen.TimeKeen.watchkitapp.TimeKeenClock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Release;
@@ -1448,6 +1601,15 @@
 			buildConfigurations = (
 				77A100000000000000000801 /* Debug */,
 				77A100000000000000000802 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		77B200000000000000000901 /* Build configuration list for PBXNativeTarget "TimeKeenComplication" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				77B200000000000000000801 /* Debug */,
+				77B200000000000000000802 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

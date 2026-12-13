@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 import AppIntents
 
 struct ClockOut: AppIntent {
@@ -19,12 +18,11 @@ struct ClockOut: AppIntent {
     }
     
     @Dependency
-    private var modelContainer: ModelContainer
+    private var clock: TimeClockManager
     
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let service = TimeClockManager.actionService(context: modelContainer.mainContext)
-        switch service.clockOut(at: when ?? dateProvider.now) {
+        switch clock.perform(.clockOut, at: when ?? dateProvider.now) {
         case let .success(mutation):
             return Calendar.current.isDate(mutation.effectiveDate, inSameDayAs: dateProvider.now)
             ? .result(dialog: "Clocking out at \(Formatting.startEndFormatter.string(from: mutation.effectiveDate))")

@@ -1,5 +1,6 @@
 import XCTest
 import SwiftData
+import WatchConnectivity
 @testable import TimeKeen
 
 final class TimeKeenTests: XCTestCase {
@@ -101,6 +102,123 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(entries.first?.notes, "Review")
         XCTAssertEqual(entries.first?.onTheClock, 15 * 60)
+    }
+
+    @MainActor
+    func testClockInOnWatchThenClockOutOnPhoneSavesOneMatchingSession() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        userDefaults.minuteInterval = 5
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context)
+        var watch = WatchClockMirror()
+        clock.didChange = { watch.apply(phone.update()) }
+        defer { clock.didChange = nil }
+
+        let request = WatchClockRequest.clockIn(makeDate(hour: 8, minute: 4))
+        let reply = try await sendWatchRequest(request, to: phone)
+        watch.apply(reply)
+        let start = makeDate(hour: 8, minute: 5)
+        XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
+        XCTAssertEqual(clock.snapshot.clockInDate, start)
+
+        userDefaults.notes = "Planning"
+        clock.handle(.clockOut, at: makeDate(hour: 12, minute: 2))
+        let entries = try ModelContext(container).fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.count, 1)
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entry.start, start)
+        XCTAssertEqual(entry.end, makeDate(hour: 12, minute: 0))
+        XCTAssertEqual(entry.notes, "Planning")
+        XCTAssertEqual(watch.status, .clockedOut(end: entry.end))
+        XCTAssertTrue(clock.snapshot.canClockIn)
+
+        // A delayed running context must not undo a newer clock-out.
+        watch.apply(reply)
+        XCTAssertEqual(watch.status, .clockedOut(end: entry.end))
+    }
+
+    @MainActor
+    func testClockInOnPhoneThenClockOutOnWatchUsesCorrectedStart() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context)
+        var watch = WatchClockMirror()
+        clock.didChange = { watch.apply(phone.update()) }
+        defer { clock.didChange = nil }
+
+        let tap = makeDate(hour: 9, minute: 12)
+        clock.handle(.clockIn, at: tap)
+        let original = makeDate(hour: 9, minute: 15)
+        XCTAssertEqual(watch.status, .working(start: original, deducted: 0))
+        let start = makeDate(hour: 9, minute: 0)
+        try clock.editStart(from: original, to: start, now: tap)
+        XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
+        let current = try await sendWatchRequest(.status, to: phone)
+        XCTAssertEqual(current.status, watch.status)
+        userDefaults.notes = "Review"
+
+        let request = WatchClockRequest.clockOut(makeDate(hour: 9, minute: 19))
+        let reply = try await sendWatchRequest(request, to: phone)
+        watch.apply(reply)
+        XCTAssertTrue(clock.snapshot.canClockIn)
+        XCTAssertNotNil(phone.handle(request).1)
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.count, 1)
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entry.start, start)
+        XCTAssertEqual(entry.end, makeDate(hour: 9, minute: 15))
+        XCTAssertEqual(entry.notes, "Review")
+        XCTAssertEqual(watch.status, .clockedOut(end: entry.end))
+
+        let end = makeDate(hour: 9, minute: 30)
+        try clock.editEnd(of: entry, from: entry.end, to: end)
+        XCTAssertEqual(watch.status, .clockedOut(end: end))
+    }
+
+    func testComplicationReflectsConfirmedChangesAcrossWatchRelaunches() throws {
+        let start = makeDate(hour: 9, minute: 0)
+        let working = WatchClockUpdate(status: .working(start: start, deducted: 0), capturedAt: start)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertNil(watch.status?.isWorking)
+        XCTAssertTrue(watch.apply(working))
+
+        // The complication reads its own copy of the shared clock each time.
+        let reader = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        XCTAssertEqual(WatchClockMirror(userDefaults: reader).status?.isWorking, true)
+        let corrected = WatchClockUpdate(status: .working(start: start - 900, deducted: 0), capturedAt: start + 60)
+        XCTAssertFalse(watch.apply(corrected))
+        XCTAssertEqual(WatchClockMirror(userDefaults: reader).status, corrected.status)
+
+        let stop = WatchClockUpdate(status: .clockedOut(end: start + 900), capturedAt: start + 600)
+        XCTAssertTrue(watch.apply(stop))
+        var relaunched = WatchClockMirror(userDefaults: reader)
+        XCTAssertFalse(relaunched.apply(working))
+        XCTAssertFalse(relaunched.apply(stop))
+        XCTAssertEqual(WatchClockMirror(userDefaults: userDefaults).status?.isWorking, false)
+        XCTAssertTrue(relaunched.apply(WatchClockUpdate(status: .unavailable, capturedAt: start + 700)))
+        XCTAssertNil(WatchClockMirror(userDefaults: userDefaults).status?.isWorking)
+    }
+
+    @MainActor
+    func testFailedWatchClockOutReturnsTheRunningClock() throws {
+        let container = try openStore(makeStoreURL())
+        let clock = TimeClockManager(service: makeService { _ in throw CocoaError(.fileWriteUnknown) })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: container.mainContext)
+        let start = makeDate(hour: 9, minute: 0)
+        clock.handle(.clockIn, at: start)
+        let (reply, error) = phone.handle(.clockOut(makeDate(hour: 10, minute: 0)))
+        XCTAssertNotNil(error)
+        XCTAssertEqual(reply.status, .working(start: start, deducted: 0))
+        XCTAssertTrue(clock.snapshot.canClockOut)
+        XCTAssertNil(WatchClockRequest(message: ["action": "clockOut"]))
+        XCTAssertNil(WatchClockRequest(message: ["action": "clockIn", "timestamp": Double.nan]))
+        XCTAssertNil(WatchClockUpdate.decode(["clock": Data()]))
     }
 
     func testSameRoundedTimeCountsOneConfiguredIntervalAcrossEntryPoints() throws {
@@ -441,6 +559,21 @@ final class TimeKeenTests: XCTestCase {
         case let .failure(error):
             XCTAssertEqual(error, .notWorking)
         }
+    }
+
+    // Deliver on a background queue just as WCSession does, without requiring
+    // a paired device for the test plan.
+    @MainActor
+    private func sendWatchRequest(_ request: WatchClockRequest, to phone: PhoneWatchConnectivityManager) async throws -> WatchClockUpdate {
+        let update: WatchClockUpdate? = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                phone.session(.default, didReceiveMessage: request.message) { reply in
+                    XCTAssertEqual(reply["success"] as? Bool, true)
+                    continuation.resume(returning: WatchClockUpdate.decode(reply))
+                }
+            }
+        }
+        return try XCTUnwrap(update)
     }
 
     private struct ExportedEntry: Decodable {

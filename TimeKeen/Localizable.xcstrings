@@ -320,6 +320,16 @@
         }
       }
     },
+    "Connect to your iPhone to check the clock." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à votre iPhone pour vérifier le pointage."
+          }
+        }
+      }
+    },
     "Couldn’t save the new time. Please try again." : {
       "localizations" : {
         "fr" : {
@@ -798,6 +808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À"
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
           }
         }
       }

@@ -1,6 +1,5 @@
 import Foundation
 import AppIntents
-import WidgetKit
 
 struct ClockIn: AppIntent, WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Clock In"
@@ -9,6 +8,7 @@ struct ClockIn: AppIntent, WidgetConfigurationIntent {
     @Parameter(title: "When", description: "When to clock in.")
     var when: Date?
     private let dateProvider: DateProvider
+    @Dependency private var clock: TimeClockManager
     
     init() {
         dateProvider = RealDateProvider()
@@ -20,13 +20,7 @@ struct ClockIn: AppIntent, WidgetConfigurationIntent {
     
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let service = TimeClockActionService(
-            reloadWidgets: {
-                WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
-            }
-        )
-        
-        switch service.clockIn(at: when ?? dateProvider.now) {
+        switch clock.perform(.clockIn, at: when ?? dateProvider.now) {
         case let .success(mutation):
             return Calendar.current.isDate(mutation.effectiveDate, inSameDayAs: dateProvider.now)
             ? .result(dialog: "Clocking in at \(Formatting.startEndFormatter.string(from: mutation.effectiveDate))")

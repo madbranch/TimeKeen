@@ -14,6 +14,7 @@ struct TimeKeenApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     private let dateProvider: DateProvider
     @State private var clock: TimeClockManager
+    private let watch: PhoneWatchConnectivityManager
     
     init() {
 #if DEBUG
@@ -51,11 +52,12 @@ struct TimeKeenApp: App {
                 Logger().error("Could not migrate the paused clock. Will retry on launch. \\(error)")
             }
         }
-        _clock = State(initialValue: TimeClockManager(service: TimeClockManager.actionService(context: modelContainer.mainContext)))
-        AppDependencyManager.shared.add(dependency: modelContainer)
+        let clock = TimeClockManager(service: TimeClockManager.actionService(context: modelContainer.mainContext))
+        _clock = State(initialValue: clock)
+        AppDependencyManager.shared.add(dependency: clock)
         TimeKeenShortcuts.updateAppShortcutParameters(dateProvider)
-        PhoneWatchConnectivityManager.shared.configure(modelContainer: modelContainer)
-        PhoneWatchConnectivityManager.shared.activate()
+        watch = PhoneWatchConnectivityManager(clock: clock, context: modelContainer.mainContext)
+        watch.activate()
     }
     
     var body: some Scene {
