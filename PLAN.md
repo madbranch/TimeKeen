@@ -64,13 +64,28 @@ One-tap clocking is still under evaluation during everyday use.
 - [ ] Test with the iPhone locked, out of reach and reconnected. Restart each device with work waiting to sync. Verify both clocks agree and each session is saved once.
 - [ ] Compare Watch battery use over a full working day with a typical day on the same watch face. Include a running session, interruptions and background updates.
 
-### 5. Prepare for App Review
+### 5. Use Siri, Shortcuts and iPhone controls
+
+- [ ] Make Clock In and Clock Out easier to discover. Add natural phrases such as “Clock me in with Time Keen” and “Finish work with Time Keen” and localize them in `AppShortcuts.xcstrings`. Offer a dismissible Siri tip on the clock screen. Test both actions by voice in English and French on an iPhone.
+- [ ] Add Get Clock Status and Get Work Progress. Let Siri report whether a session is running, when it started, elapsed time, today’s total, weekly hours and time remaining or over target. Return dates, durations and clock state that Shortcuts can use directly. Compare answers with the clock for an empty week, a running session, a correction and the configured week boundary.
+- [ ] Have Clock In and Clock Out return the recorded time after rounding and speak the same time. Preserve the optional time input. Verify that duplicate requests, invalid times and save failures report localized errors to Shortcuts and never trigger a success message.
+- [ ] Test a personal automation in Shortcuts that clocks in when Work Focus turns on only if the clock is stopped. When Work Focus turns off, have it offer a reminder only if a session is running. Verify repeated triggers leave recorded hours intact.
+- [ ] Add one control that shows Clock In or Clock Out according to the current state. Test it in Control Center, on the Lock Screen and with the Action button on a supported iPhone. Verify locked-device behaviour, updates from the Watch and rapid taps. A stale control must never reverse a more recent action.
+
+### 6. Prepare for App Review
 
 - [ ] Update the [website](docs/index.html), store copy and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation. Include Watch screenshots of the clock and the Modular complication.
 - [ ] Record a short walkthrough and write reproducible review notes for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow.
 - [ ] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries.
 - [ ] Resubmit the existing app and record the review outcome here.
 
+### 7. Extend Siri to Apple Watch and simplify timesheet preparation
+
+- [ ] Make both clock actions and both status queries available through native Apple Watch App Shortcuts. Use the Watch’s existing offline queue. Test Siri in English and French with the phone nearby and out of reach. Distinguish actions waiting to sync from confirmed changes and failures. Verify each session syncs once with its original times and configured rounding.
+- [ ] Add Get Timesheet Summary for the current or previous work week. Let people choose hours and minutes or decimal hours and pass the daily totals and weekly sum to another Shortcut action. Copy a summary to the clipboard and check it against the timesheet for manual entry.
+
 ## Ideas to revisit
+
+Explore interactive Siri results for reviewing progress and clocking in or out. Revisit conversational Siri AI requests such as “How much do I need to work tomorrow to reach my weekly target?” when the relevant APIs are ready for release.
 
 Projected finish time, an interactive widget, a larger Watch complication, optional target alerts and carrying extra hours into another week are candidates for later. Move an idea into the checklist only when it becomes a priority.
