@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import AppIntents
 import WidgetKit
+import OSLog
 fileprivate let modelContainer: ModelContainer = {
     return DataModel.createModelContainer()
 }()
@@ -41,6 +42,13 @@ struct TimeKeenApp: App {
             try Self.checkFirstLaunch(context: modelContainer.mainContext)
         } catch {
             fatalError("Failed to prepare model context on first launch")
+        }
+        if let defaults = SharedData.userDefaults {
+            do {
+                try DataModel.migrateLegacyBreaks(in: modelContainer, userDefaults: defaults)
+            } catch {
+                Logger().error("Could not migrate the paused clock. Will retry on launch. \\(error)")
+            }
         }
         AppDependencyManager.shared.add(dependency: modelContainer)
         TimeKeenShortcuts.updateAppShortcutParameters(dateProvider)

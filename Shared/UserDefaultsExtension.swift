@@ -3,7 +3,12 @@ import SwiftData
 
 extension UserDefaults {
     func date(forKey defaultName: String) -> Date? {
-        return self.object(forKey: defaultName) as? Date
+        let value = object(forKey: defaultName)
+        // Older @AppStorage builds wrote Date.rawValue as a string.
+        if let text = value as? String, let seconds = Double(text), seconds.isFinite {
+            return Date(timeIntervalSinceReferenceDate: seconds)
+        }
+        return value as? Date
     }
     
     var minuteInterval: Int {

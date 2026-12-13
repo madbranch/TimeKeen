@@ -21,7 +21,7 @@ struct TimeEntryCsvExport: Transferable, @unchecked Sendable {
     }
     
     func convertToData() -> Data {
-        var text = String(localized: "From,To,Number of Breaks,On Break,On the Clock,Notes\n")
+        var text = String(localized: "From,To,Number of Breaks,On Break,On the Clock,Notes") + "\n"
         let dateFormatter = ISO8601DateFormatter()
         
         for timeEntry in timeEntries {
@@ -30,7 +30,8 @@ struct TimeEntryCsvExport: Transferable, @unchecked Sendable {
             let numberOfBreaks = timeEntry.breaks.count
             let onBreak = Formatting.timeIntervalFormatter.string(from: timeEntry.onBreak) ?? ""
             let onTheClock = Formatting.timeIntervalFormatter.string(from: timeEntry.onTheClock) ?? ""
-            text.append("\(from),\(to),\(numberOfBreaks),\(onBreak),\(onTheClock),\(timeEntry.notes)\n")
+            let notes = timeEntry.notes.replacingOccurrences(of: "\"", with: "\"\"")
+            text.append("\(from),\(to),\(numberOfBreaks),\(onBreak),\(onTheClock),\"\(notes)\"\n")
         }
         
         return Data(text.utf8)

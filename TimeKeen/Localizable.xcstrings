@@ -491,7 +491,7 @@
         }
       }
     },
-    "From,To,Number of Breaks,On Break,On the Clock,Notes\n" : {
+    "From,To,Number of Breaks,On Break,On the Clock,Notes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {

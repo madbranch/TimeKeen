@@ -5,18 +5,17 @@ struct TimeEntryJsonExport: Transferable, @unchecked Sendable {
     
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { jsonExport in
-            do {
-                let encodedData = try JSONEncoder().encode(jsonExport.timeEntries)
-                return Data(encodedData)
-            } catch {
-                return Data()
-            }
+            try jsonExport.convertToData()
         }
         .suggestedFileName { jsonExport in
             jsonExport.suggestFileName()
         }
     }
     
+    func convertToData() throws -> Data {
+        try JSONEncoder().encode(timeEntries)
+    }
+
     func suggestFileName() -> String? {
         guard let suggestion = timeEntries.suggestFileNameWithoutExtension() else {
             return nil
