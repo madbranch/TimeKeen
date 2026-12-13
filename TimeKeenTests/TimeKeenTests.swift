@@ -105,6 +105,47 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testBothWatchTapsUpdateComplicationAndSaveOneSessionAcrossPhoneRelaunch() async throws {
+        let url = try makeStoreURL()
+        func openPhone() throws -> PhoneWatchConnectivityManager {
+            let container = try openStore(url)
+            let service = makeService { entry in
+                let context = container.mainContext
+                try context.transaction { context.insert(entry) }
+            }
+            return PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: container.mainContext)
+        }
+
+        let watchSuite = suiteName + "-Watch"
+        let watchDefaults = try XCTUnwrap(UserDefaults(suiteName: watchSuite))
+        defer { watchDefaults.removePersistentDomain(forName: watchSuite) }
+        let reader = try XCTUnwrap(UserDefaults(suiteName: watchSuite))
+        var watch = WatchClockMirror(userDefaults: watchDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        let end = makeDate(hour: 9, minute: 15)
+
+        let first = try await sendWatchRequest(.clockIn(makeDate(hour: 9, minute: 2)), to: openPhone())
+        XCTAssertEqual(first.outcome, .confirmed)
+        XCTAssertEqual(first.update.status, .working(start: start, deducted: 0))
+        XCTAssertTrue(watch.apply(first.update))
+        XCTAssertEqual(WatchClockMirror(userDefaults: reader).status?.isWorking, true)
+
+        // A short session rounds both taps to the same time. The phone must
+        // return the same one-interval end it saves, even after a cold start.
+        let last = try await sendWatchRequest(.clockOut(makeDate(hour: 9, minute: 4)), to: openPhone())
+        XCTAssertEqual(last.outcome, .confirmed)
+        XCTAssertEqual(last.update.status, .clockedOut(end: end))
+        XCTAssertTrue(watch.apply(last.update))
+        XCTAssertEqual(WatchClockMirror(userDefaults: reader).status?.isWorking, false)
+
+        let container = try openStore(url)
+        let entries = try container.mainContext.fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.start, start)
+        XCTAssertEqual(entries.first?.end, end)
+    }
+
+    @MainActor
     func testClockInOnWatchThenClockOutOnPhoneSavesOneMatchingSession() async throws {
         let container = try openStore(makeStoreURL())
         let context = container.mainContext
