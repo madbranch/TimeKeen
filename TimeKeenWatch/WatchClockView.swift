@@ -5,6 +5,7 @@ struct WatchClockView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showProgress = false
+    @State private var showingPending = false
     let clock: WatchClockClient
 
     private var animation: Animation? {
@@ -21,10 +22,21 @@ struct WatchClockView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 4) {
             if let isWorking = clock.status?.isWorking {
-                ZStack {
-                    clockDetails
+                VStack(spacing: 4) {
+                    ZStack { clockDetails }
+                    if !clock.pendingActions.isEmpty {
+                        Button {
+                            showingPending = true
+                        } label: {
+                            Label("\(clock.pendingActions.count) pending",
+                                  systemImage: clock.syncError == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                                .font(.footnote)
+                                .foregroundStyle(.orange)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(animation, value: isWorking)
@@ -45,6 +57,29 @@ struct WatchClockView: View {
         }
         .buttonStyle(.borderedProminent)
         .scenePadding()
+        .sheet(isPresented: $showingPending) {
+            NavigationStack {
+                List {
+                    if let error = clock.syncError {
+                        Text(error).foregroundStyle(.orange)
+                    }
+                    ForEach(Array(clock.pendingActions.enumerated()), id: \.offset) { _, action in
+                        switch action {
+                        case .clockIn(let start):
+                            Text("Clocked in at \(Formatting.startEndWithDateFormatter.string(from: start))")
+                        case .clockOut(let end):
+                            Text("Clocked out at \(Formatting.startEndWithDateFormatter.string(from: end))")
+                        case .status:
+                            EmptyView()
+                        }
+                    }
+                }
+                .navigationTitle("Waiting to sync")
+            }
+        }
+        .onChange(of: clock.pendingActions.isEmpty) { _, empty in
+            if empty { showingPending = false }
+        }
         .sensoryFeedback(.success, trigger: clock.confirmation) { _, new in
             new != nil
         }
@@ -66,7 +101,7 @@ struct WatchClockView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { clock.activate() }
-            if phase == .background { clock.confirmation = nil }
+            if phase == .background { clock.enterBackground() }
         }
         .alert("Clock Error", isPresented: Binding(
             get: { clock.errorMessage != nil },

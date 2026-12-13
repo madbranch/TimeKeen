@@ -83,6 +83,16 @@
         }
       }
     },
+    "%lld pending" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en attente"
+          }
+        }
+      }
+    },
     "1 entry" : {
       "localizations" : {
         "fr" : {
@@ -858,6 +868,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Famille de widget non supportée"
+          }
+        }
+      }
+    },
+    "Waiting to sync" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À synchroniser"
           }
         }
       }

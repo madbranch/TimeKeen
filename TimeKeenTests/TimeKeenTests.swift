@@ -146,6 +146,123 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testOfflineWatchDaySurvivesRestartsAndSyncsInOrderWithPhoneRounding() async throws {
+        userDefaults.minuteInterval = 10
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let service = makeService { entry in
+            try context.transaction { context.insert(entry) }
+        }
+        func openPhone() -> PhoneWatchConnectivityManager {
+            PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: context, userDefaults: userDefaults)
+        }
+
+        let watchSuite = suiteName + "-Watch"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: watchSuite))
+        defer { defaults.removePersistentDomain(forName: watchSuite) }
+        func openWatch() -> WatchClockMirror {
+            WatchClockMirror(userDefaults: UserDefaults(suiteName: watchSuite))
+        }
+        var watch = openWatch()
+        let start = makeDate(hour: 8, minute: 5) + 12
+        let end = makeDate(hour: 12, minute: 14) + 59
+        XCTAssertTrue(watch.enqueue(.clockIn(start)))
+        watch = openWatch()
+        XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
+        watch.apply(openPhone().update())
+        XCTAssertEqual(watch.status?.isWorking, true)
+        XCTAssertTrue(watch.enqueue(.clockOut(end)))
+        watch = openWatch()
+        XCTAssertEqual(watch.status, .clockedOut(end: end))
+
+        let restart = makeDate(hour: 13, minute: 7)
+        let stop = restart + 20
+        XCTAssertTrue(watch.enqueue(.clockIn(restart)))
+        XCTAssertTrue(watch.enqueue(.clockOut(stop)))
+        watch = openWatch()
+        XCTAssertEqual(watch.queue.actions, [.clockIn(start), .clockOut(end), .clockIn(restart), .clockOut(stop)])
+        XCTAssertTrue(try context.fetch(FetchDescriptor<TimeEntry>()).isEmpty)
+
+        // Only the latest background context arrives. A live send of the same
+        // queue after the phone restarts must return the same acknowledgement.
+        let batch = watch.queue
+        let phone = openPhone()
+        await Task.detached {
+            phone.session(.default, didReceiveApplicationContext: batch.message)
+        }.value
+        XCTAssertEqual(phone.update().receipt?.count, 4)
+        let reply = try await sendWatchRequest(.status, to: openPhone(), queue: batch)
+        XCTAssertEqual(reply.outcome, .refreshed)
+        watch.apply(reply.update)
+        XCTAssertTrue(openWatch().queue.actions.isEmpty)
+        XCTAssertEqual(openWatch().status, .clockedOut(end: makeDate(hour: 13, minute: 20)))
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))
+        XCTAssertEqual(entries.map(\.start), [makeDate(hour: 8, minute: 10), makeDate(hour: 13, minute: 10)])
+        XCTAssertEqual(entries.map(\.end), [makeDate(hour: 12, minute: 10), makeDate(hour: 13, minute: 20)])
+    }
+
+    @MainActor
+    func testLiveWatchTapNeedsAMatchingReceiptAndRejectionRestoresPhoneStatus() async throws {
+        let container = try openStore(makeStoreURL())
+        let clock = TimeClockManager(service: makeService())
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: container.mainContext, userDefaults: userDefaults)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        let start = WatchClockRequest.clockIn(makeDate(hour: 11, minute: 8))
+        XCTAssertTrue(watch.enqueue(start))
+        var unrelated = phone.update()
+        unrelated.receipt = WatchClockReceipt(id: UUID(), count: 1)
+        watch.apply(unrelated)
+        XCTAssertEqual(watch.queue.actions, [start])
+
+        let reply = try await sendWatchRequest(start, to: phone, queue: watch.queue)
+        XCTAssertEqual(reply.outcome, .confirmed)
+        watch.apply(reply.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertEqual(watch.status, .working(start: makeDate(hour: 11, minute: 15), deducted: 0))
+
+        let stop = WatchClockRequest.clockOut(makeDate(hour: 12, minute: 0))
+        XCTAssertTrue(watch.enqueue(stop))
+        let rejection = try await sendWatchRequest(stop, to: phone, queue: watch.queue)
+        XCTAssertEqual(rejection.outcome, .failed(TimeClockActionError.persistenceUnavailable.localizedDescription))
+        watch.apply(rejection.update)
+        watch.reject(stop)
+        let restarted = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertTrue(restarted.queue.actions.isEmpty)
+        XCTAssertEqual(restarted.status, reply.update.status)
+    }
+
+    @MainActor
+    func testWatchKeepsUnsavedStopAndRetriesOnlyThePendingTap() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        func phone(_ service: TimeClockActionService) -> PhoneWatchConnectivityManager {
+            PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: context, userDefaults: userDefaults)
+        }
+        let start = makeDate(hour: 9, minute: 2)
+        let end = makeDate(hour: 10, minute: 9)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertTrue(watch.enqueue(.clockIn(start)))
+        XCTAssertTrue(watch.enqueue(.clockOut(end)))
+        let failure = try await sendWatchRequest(.status, to: phone(makeService()), queue: watch.queue)
+        watch.apply(failure.update)
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(watch.syncError, TimeClockActionError.persistenceUnavailable.localizedDescription)
+        XCTAssertEqual(watch.queue.actions, [.clockOut(end)])
+        XCTAssertEqual(watch.status, .clockedOut(end: end))
+        XCTAssertEqual(userDefaults.actualClockInDate, start)
+
+        let service = makeService { entry in
+            try context.transaction { context.insert(entry) }
+        }
+        let success = try await sendWatchRequest(.status, to: phone(service), queue: watch.queue)
+        watch.apply(success.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertNil(watch.syncError)
+        XCTAssertEqual(watch.status, .clockedOut(end: makeDate(hour: 10, minute: 15)))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
     func testClockInOnWatchThenClockOutOnPhoneSavesOneMatchingSession() async throws {
         let container = try openStore(makeStoreURL())
         let context = container.mainContext
@@ -625,10 +742,11 @@ final class TimeKeenTests: XCTestCase {
     // Deliver on a background queue just as WCSession does, without requiring
     // a paired device for the test plan.
     @MainActor
-    private func sendWatchRequest(_ request: WatchClockRequest, to phone: PhoneWatchConnectivityManager) async throws -> WatchClockReply {
+    private func sendWatchRequest(_ request: WatchClockRequest, to phone: PhoneWatchConnectivityManager,
+                                  queue: WatchClockQueue? = nil) async throws -> WatchClockReply {
         let result: WatchClockReply? = await withCheckedContinuation { continuation in
             DispatchQueue.global().async {
-                phone.session(.default, didReceiveMessage: request.message) { reply in
+                phone.session(.default, didReceiveMessage: queue?.message ?? request.message) { reply in
                     continuation.resume(returning: WatchClockReply(reply, for: request))
                 }
             }

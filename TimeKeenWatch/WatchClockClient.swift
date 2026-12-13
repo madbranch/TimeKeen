@@ -10,19 +10,32 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     private var mirror = WatchClockMirror(userDefaults: SharedData.userDefaults)
     private var isActivating = false
     private(set) var isRefreshing = true
-    private var pendingStatus: WatchClockUpdate.Status?
+    private var inFlight: (action: WatchClockRequest, previous: WatchClockUpdate.Status)?
+    private var lastTap: ContinuousClock.Instant?
     var confirmation: WatchClockUpdate?
     var errorMessage: String?
+    var pendingActions: [WatchClockRequest] { isProcessing ? [] : mirror.queue.actions }
+    var syncError: String? { mirror.syncError }
+    private var reachable: Bool {
+        WCSession.default.activationState == .activated && WCSession.default.isReachable
+    }
 
     // A push can beat the reply. Keep the tapped action on screen until
     // the phone responds, while still updating the complication immediately.
-    var isProcessing: Bool { pendingStatus != nil }
-    var status: WatchClockUpdate.Status? { pendingStatus ?? mirror.status }
+    var isProcessing: Bool { inFlight != nil }
+    var status: WatchClockUpdate.Status? {
+        if let known = inFlight?.previous ?? mirror.status { return known }
+        // A first launch away from the phone can still start a session.
+        return isRefreshing ? nil : .clockedOut(end: nil)
+    }
 
     private func apply(_ update: WatchClockUpdate) {
-        if mirror.apply(update) {
+        let previousOffset = mirror.queue.offset
+        let changed = mirror.apply(update)
+        if changed || mirror.queue.offset != previousOffset {
             WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
         }
+        if mirror.queue.offset != previousOffset && !isProcessing { scheduleBackgroundSync() }
         if let confirmation, confirmation.status != status {
             self.confirmation = nil
         }
@@ -31,6 +44,13 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     func activate() {
         guard !isProcessing, !isActivating else { return }
         isRefreshing = true
+        // Activation or the first status reply can stall away from the phone.
+        if mirror.status == nil {
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                isRefreshing = false
+            }
+        }
         let session = WCSession.default
         session.delegate = self
         if session.activationState == .activated {
@@ -54,61 +74,104 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
         }
     }
 
+    func enterBackground() {
+        confirmation = nil
+        if let inFlight { finishWaiting(for: inFlight.action) }
+    }
+
     private func refresh() {
         let session = WCSession.default
         if let cached = WatchClockUpdate.decode(session.receivedApplicationContext) {
             apply(cached)
         }
-        guard WKApplication.shared().applicationState == .active,
+        if !pendingActions.isEmpty { scheduleBackgroundSync() }
+        guard WKApplication.shared().applicationState == .active || !pendingActions.isEmpty,
               session.isReachable, !isProcessing else {
             isRefreshing = false
             return
         }
-        send(.status)
+        transmit(.status)
+    }
+
+    // Context delivery continues even if watchOS suspends or terminates the app.
+    private func scheduleBackgroundSync() {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let message = pendingActions.isEmpty ? [:] : mirror.queue.message
+        do {
+            try session.updateApplicationContext(message)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     func send(_ request: WatchClockRequest) {
-        let isAction = request != .status
-        guard !isProcessing else { return }
-        if isAction { confirmation = nil }
-        guard WCSession.default.isReachable else {
-            isRefreshing = false
-            if isAction { errorMessage = String(localized: "Connect to your iPhone to check the clock.") }
+        guard !isProcessing, let previous = status else { return }
+        if let lastTap, ContinuousClock.now - lastTap < .milliseconds(600) { return }
+        guard mirror.enqueue(request) else {
+            errorMessage = TimeClockActionError.unavailable.localizedDescription
             return
         }
-        if isAction { pendingStatus = mirror.status }
-        isRefreshing = !isAction
-        WCSession.default.sendMessage(request.message) { @Sendable [weak self] reply in
+        lastTap = .now
+        confirmation = nil
+        isRefreshing = false
+        if reachable && mirror.queue.actions.count == 1 {
+            inFlight = (request, previous)
+            transmit(request)
+            // Reachability can lag behind a disconnect. Don't block the next
+            // tap for the duration of WatchConnectivity's reply timeout.
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                finishWaiting(for: request)
+            }
+        } else {
+            WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
+            scheduleBackgroundSync()
+            if reachable { transmit(.status) }
+        }
+    }
+
+    private func finishWaiting(for request: WatchClockRequest) {
+        guard inFlight?.action == request else { return }
+        inFlight = nil
+        if !pendingActions.isEmpty {
+            WidgetCenter.shared.reloadTimelines(ofKind: WatchClockMirror.complicationKind)
+            scheduleBackgroundSync()
+        }
+    }
+
+    private func transmit(_ request: WatchClockRequest) {
+        let queue = mirror.queue
+        let message = queue.actions.isEmpty ? request.message : queue.message
+        WCSession.default.sendMessage(message) { @Sendable [weak self] reply in
             let reply = WatchClockReply(reply, for: request)
             Task { @MainActor in
                 guard let self else { return }
-                if isAction { self.pendingStatus = nil }
                 self.isRefreshing = false
                 guard let reply else {
+                    self.finishWaiting(for: request)
                     self.errorMessage = TimeClockActionError.unavailable.localizedDescription
                     return
                 }
                 self.apply(reply.update)
+                guard self.inFlight?.action == request else { return }
+                self.inFlight = nil
                 switch reply.outcome {
-                case .refreshed:
-                    break
-                case .confirmed:
+                case .confirmed where self.pendingActions.isEmpty && self.status == reply.update.status:
                     self.errorMessage = nil
-                    if self.status == reply.update.status {
-                        self.confirmation = reply.update
-                    }
+                    self.confirmation = reply.update
                 case .failed(let message):
+                    // An explicit rejection of a live tap isn't a disconnect.
+                    self.mirror.reject(request)
                     self.errorMessage = message ?? TimeClockActionError.unavailable.localizedDescription
+                default:
+                    break
                 }
             }
-        } errorHandler: { @Sendable [weak self] error in
+        } errorHandler: { @Sendable [weak self] _ in
             Task { @MainActor in
-                if isAction {
-                    self?.pendingStatus = nil
-                    self?.errorMessage = error.localizedDescription
-                } else {
-                    self?.isRefreshing = false
-                }
+                self?.isRefreshing = false
+                self?.finishWaiting(for: request)
             }
         }
     }
@@ -131,7 +194,7 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        if session.isReachable { Task { @MainActor in refresh() } }
+        Task { @MainActor in refresh() }
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
