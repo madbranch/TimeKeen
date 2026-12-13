@@ -60,7 +60,10 @@ struct TimeKeenApp: App {
         let clock = TimeClockManager(service: TimeClockManager.actionService(context: modelContainer.mainContext))
         _clock = State(initialValue: clock)
         AppDependencyManager.shared.add(dependency: clock)
-        TimeKeenShortcuts.updateAppShortcutParameters(dateProvider)
+        let shortcuts = ClockShortcuts(clock: clock, context: modelContainer.mainContext,
+                                       settings: SharedData.userDefaults ?? .standard, dateProvider: dateProvider)
+        AppDependencyManager.shared.add(dependency: shortcuts)
+        TimeKeenShortcuts.updateAppShortcutParameters()
         watch = PhoneWatchConnectivityManager(clock: clock, context: modelContainer.mainContext)
         watch.activate()
     }

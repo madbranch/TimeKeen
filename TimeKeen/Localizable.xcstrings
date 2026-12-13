@@ -167,6 +167,36 @@
         }
       }
     },
+    "Check today’s hours and progress toward your weekly target." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie tes heures du jour et ta progression vers ton objectif hebdomadaire."
+          }
+        }
+      }
+    },
+    "Check whether you’re clocked in, when you started and how long you’ve worked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie si une session est en cours, son heure de début et le temps écoulé."
+          }
+        }
+      }
+    },
+    "Choose a time that isn’t in the future." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis une heure qui n’est pas dans le futur."
+          }
+        }
+      }
+    },
     "Choose an earlier start time." : {
       "localizations" : {
         "fr" : {
@@ -271,6 +301,16 @@
         }
       }
     },
+    "Clock Status" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État du pointage"
+          }
+        }
+      }
+    },
     "Clocked in" : {
       "localizations" : {
         "fr" : {
@@ -287,6 +327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencé à %@"
+          }
+        }
+      }
+    },
+    "Clocked in on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début enregistré le %@"
           }
         }
       }
@@ -311,12 +361,12 @@
         }
       }
     },
-    "Clocking in at %@" : {
+    "Clocked out on %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commence à %@"
+            "value" : "Fin enregistrée le %@"
           }
         }
       }
@@ -327,36 +377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencera à %@..."
-          }
-        }
-      }
-    },
-    "Clocking in on %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence le %@"
-          }
-        }
-      }
-    },
-    "Clocking out at %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter à %@"
-          }
-        }
-      }
-    },
-    "Clocking out on %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêtera à %@"
           }
         }
       }
@@ -511,6 +531,16 @@
         }
       }
     },
+    "Elapsed Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps écoulé"
+          }
+        }
+      }
+    },
     "End" : {
       "localizations" : {
         "fr" : {
@@ -631,12 +661,52 @@
         }
       }
     },
+    "Get Clock Status" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir l’état du pointage"
+          }
+        }
+      }
+    },
+    "Get Work Progress" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir la progression du travail"
+          }
+        }
+      }
+    },
     "h" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "h"
+          }
+        }
+      }
+    },
+    "Is Clocked In" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session en cours"
+          }
+        }
+      }
+    },
+    "Start Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure de début"
           }
         }
       }
@@ -871,6 +941,26 @@
         }
       }
     },
+    "Time Over Target" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps au-delà de l’objectif"
+          }
+        }
+      }
+    },
+    "Time Remaining" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps restant"
+          }
+        }
+      }
+    },
     "Time you log will appear here." : {
       "localizations" : {
         "fr" : {
@@ -894,7 +984,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu travails déjà."
+            "value" : "Tu as déjà une session en cours."
           }
         }
       }
@@ -948,7 +1038,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu ne travails pas."
+            "value" : "Tu n’as pas de session en cours."
           }
         }
       }
@@ -966,7 +1056,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu ne peux pas arrêter de travailler sur cet appareil présentement."
+            "value" : "Impossible d’enregistrer la fin de la session pour le moment. Réessaie."
           }
         }
       }
@@ -1147,6 +1237,16 @@
         }
       }
     },
+    "Week Start" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début de la semaine"
+          }
+        }
+      }
+    },
     "Week starts on" : {
       "localizations" : {
         "fr" : {
@@ -1217,12 +1317,62 @@
         }
       }
     },
+    "Work Progress" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progression du travail"
+          }
+        }
+      }
+    },
+    "You clocked in at %@. Elapsed time is %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as commencé à %1$@. Temps écoulé : %2$@."
+          }
+        }
+      }
+    },
     "Your timesheet covers %@ through %@." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta feuille de temps couvre la période du %1$@ au %2$@."
+          }
+        }
+      }
+    },
+    "You’re clocked in. Your rounded start time is %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta session est en cours. L’heure de début arrondie est %@."
+          }
+        }
+      }
+    },
+    "You’re clocked out." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu n’as pas de session en cours."
+          }
+        }
+      }
+    },
+    "You’ve worked %@ today and %@ this week. %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as travaillé %1$@ aujourd’hui et %2$@ cette semaine. %3$@."
           }
         }
       }

@@ -1,22 +1,23 @@
 import Foundation
 import SwiftData
 
-enum TimeClockActionError: LocalizedError, Equatable {
+enum TimeClockActionError: LocalizedError, CustomLocalizedStringResourceConvertible, Equatable {
     case unavailable
     case alreadyClockedIn
     case notWorking
     case missingClockInDate
     case invalidClockInDate
     case invalidClockOutDate
+    case futureTime
     case sessionChanged
     case correctionFailed
     case persistenceUnavailable
 
     var errorDescription: String? {
-        String(localized: localizedResource)
+        String(localized: localizedStringResource)
     }
 
-    private var localizedResource: LocalizedStringResource {
+    var localizedStringResource: LocalizedStringResource {
         switch self {
         case .unavailable:
             return LocalizedStringResource(
@@ -40,6 +41,8 @@ enum TimeClockActionError: LocalizedError, Equatable {
                 comment: "Missing clock-in date.")
         case .invalidClockInDate:
             return "Choose an earlier start time."
+        case .futureTime:
+            return "Choose a time that isn’t in the future."
         case .invalidClockOutDate:
             return LocalizedStringResource(
                 "timeclock.error.invalidClockOutDate",

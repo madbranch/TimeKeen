@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		77D500000000000000000201 /* ClockShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000200 /* ClockShortcutTests.swift */; };
+		77D500000000000000000101 /* ClockQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000100 /* ClockQueries.swift */; };
 		77B200000000000000000107 /* CalendarExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E562C5A76C600E8C43F /* CalendarExtension.swift */; };
 		662269302C52DD0100E51B69 /* TimeEntryExportFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6622692F2C52DD0100E51B69 /* TimeEntryExportFormat.swift */; };
 		662294AC2C43F840005707D1 /* TimeEntryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662294AB2C43F840005707D1 /* TimeEntryRow.swift */; };
@@ -209,6 +211,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		77D500000000000000000200 /* ClockShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockShortcutTests.swift; sourceTree = "<group>"; };
+		77D500000000000000000100 /* ClockQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockQueries.swift; sourceTree = "<group>"; };
 		6622692F2C52DD0100E51B69 /* TimeEntryExportFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntryExportFormat.swift; sourceTree = "<group>"; };
 		662294AA2C43DC98005707D1 /* TimeKeen.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TimeKeen.xctestplan; sourceTree = "<group>"; };
 		662294AB2C43F840005707D1 /* TimeEntryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntryRow.swift; sourceTree = "<group>"; };
@@ -422,6 +426,7 @@
 				6631C4932C7B50A70082D770 /* ClockIn.swift */,
 				6631C4972C7ECC3B0082D770 /* ClockOut.swift */,
 				6631C4952C7D385D0082D770 /* TimeKeenShortcuts.swift */,
+				77D500000000000000000100 /* ClockQueries.swift */,
 				6631C4992C7ECC3B0082D770 /* AppShortcuts.xcstrings */,
 			);
 			path = "App Intents";
@@ -514,6 +519,7 @@
 			isa = PBXGroup;
 			children = (
 				6693598129606A3A00DEDD35 /* TimeKeenTests.swift */,
+				77D500000000000000000200 /* ClockShortcutTests.swift */,
 			);
 			path = TimeKeenTests;
 			sourceTree = "<group>";
@@ -891,6 +897,7 @@
 				662294B92C46874F005707D1 /* PayPeriodList.swift in Sources */,
 				662294BF2C4A8554005707D1 /* TimesheetSummary.swift in Sources */,
 				6631C4942C7B50A70082D770 /* ClockIn.swift in Sources */,
+				77D500000000000000000101 /* ClockQueries.swift in Sources */,
 				6629125229607279007A5343 /* CurrentTimeEntryView.swift in Sources */,
 				669393E42986B2BD00CC661C /* ClockInState.swift in Sources */,
 				6693596B29606A3900DEDD35 /* TimeKeenApp.swift in Sources */,
@@ -940,6 +947,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6693598229606A3A00DEDD35 /* TimeKeenTests.swift in Sources */,
+				77D500000000000000000201 /* ClockShortcutTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

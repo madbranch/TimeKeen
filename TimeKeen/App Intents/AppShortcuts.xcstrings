@@ -1,6 +1,31 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Am I clocked in with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Am I clocked in with ${applicationName}",
+              "When did I clock in with ${applicationName}",
+              "Check my clock status with ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Est-ce que ma session est en cours dans ${applicationName}",
+              "À quelle heure ai-je commencé avec ${applicationName}",
+              "Vérifie mon pointage dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Clock me in with ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -54,6 +79,31 @@
               "Je termine ma journée avec ${applicationName}",
               "Arrête de travailler dans ${applicationName}",
               "Termine ma session dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "How much have I worked with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "How much have I worked with ${applicationName}",
+              "Check my hours with ${applicationName}",
+              "How much time do I have left this week with ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Combien de temps ai-je travaillé avec ${applicationName}",
+              "Vérifie mes heures dans ${applicationName}",
+              "Combien d’heures me reste-t-il cette semaine avec ${applicationName}"
             ]
           }
         }

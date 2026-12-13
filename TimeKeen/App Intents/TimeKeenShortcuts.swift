@@ -2,8 +2,6 @@ import Foundation
 import AppIntents
 
 final class TimeKeenShortcuts: AppShortcutsProvider {
-    @MainActor private static var dateProvider: DateProvider = RealDateProvider()
-    
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: ClockIn(),
@@ -30,10 +28,27 @@ final class TimeKeenShortcuts: AppShortcutsProvider {
             shortTitle: "Clock Out",
             systemImageName: "stopwatch"
         )
-    }
-    
-    @MainActor static func updateAppShortcutParameters(_ dateProvider: DateProvider) {
-        TimeKeenShortcuts.dateProvider = dateProvider
-        TimeKeenShortcuts.updateAppShortcutParameters()
+
+        AppShortcut(
+            intent: GetClockStatus(),
+            phrases: [
+                "Am I clocked in with \(.applicationName)",
+                "When did I clock in with \(.applicationName)",
+                "Check my clock status with \(.applicationName)"
+            ],
+            shortTitle: "Get Clock Status",
+            systemImageName: "clock"
+        )
+
+        AppShortcut(
+            intent: GetWorkProgress(),
+            phrases: [
+                "How much have I worked with \(.applicationName)",
+                "Check my hours with \(.applicationName)",
+                "How much time do I have left this week with \(.applicationName)"
+            ],
+            shortTitle: "Get Work Progress",
+            systemImageName: "chart.bar"
+        )
     }
 }
