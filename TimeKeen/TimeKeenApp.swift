@@ -57,7 +57,9 @@ struct TimeKeenApp: App {
                 Logger().error("Could not migrate the paused clock. Will retry on launch. \\(error)")
             }
         }
-        let clock = TimeClockManager(service: TimeClockManager.actionService(context: modelContainer.mainContext))
+        let clock = TimeClockManager(service: TimeClockManager.actionService(context: modelContainer.mainContext)) {
+            ControlCenter.shared.reloadControls(ofKind: ClockControlValue.kind)
+        }
         _clock = State(initialValue: clock)
         AppDependencyManager.shared.add(dependency: clock)
         let shortcuts = ClockShortcuts(clock: clock, context: modelContainer.mainContext,

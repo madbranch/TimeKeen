@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		77D500000000000000000401 /* TimeClockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E5B2F06C00000E8C43F /* TimeClockManager.swift */; };
+		77D500000000000000000301 /* ClockControlIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000300 /* ClockControlIntent.swift */; };
+		77D500000000000000000302 /* ClockControlIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000300 /* ClockControlIntent.swift */; };
 		77D500000000000000000201 /* ClockShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000200 /* ClockShortcutTests.swift */; };
 		77D500000000000000000101 /* ClockQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D500000000000000000100 /* ClockQueries.swift */; };
 		77B200000000000000000107 /* CalendarExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E7E562C5A76C600E8C43F /* CalendarExtension.swift */; };
@@ -211,6 +214,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		77D500000000000000000300 /* ClockControlIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockControlIntent.swift; sourceTree = "<group>"; };
 		77D500000000000000000200 /* ClockShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockShortcutTests.swift; sourceTree = "<group>"; };
 		77D500000000000000000100 /* ClockQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockQueries.swift; sourceTree = "<group>"; };
 		6622692F2C52DD0100E51B69 /* TimeEntryExportFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeEntryExportFormat.swift; sourceTree = "<group>"; };
@@ -393,6 +397,7 @@
 				77A100000000000000000209 /* TimeClockActionService.swift */,
 				665E7E5B2F06C00000E8C43F /* TimeClockManager.swift */,
 				77A10000000000000000020A /* TimeClockSnapshot.swift */,
+				77D500000000000000000300 /* ClockControlIntent.swift */,
 				77A10000000000000000020B /* WatchClockSync.swift */,
 				66D2335B2D56AE0F00F9B0CD /* TimeCategory.swift */,
 				662294B12C4466B1005707D1 /* TimeEntry.swift */,
@@ -843,6 +848,7 @@
 				667EE8142D1ADA2500BE3614 /* PayPeriod.swift in Sources */,
 				664113442CD7A1F90065E014 /* QuickActionProvider.swift in Sources */,
 				77A100000000000000000118 /* TimeClockSnapshot.swift in Sources */,
+				77D500000000000000000401 /* TimeClockManager.swift in Sources */,
 				6641133D2CD64DE50065E014 /* UserDefaultsExtension.swift in Sources */,
 				664113432CD64E840065E014 /* TimeEntry.swift in Sources */,
 				664113392CD64DAA0065E014 /* DateProvider.swift in Sources */,
@@ -852,6 +858,7 @@
 				664113402CD64E1B0065E014 /* PayPeriodSchedule.swift in Sources */,
 				66D2335D2D56AE3D00F9B0CD /* TimeCategory.swift in Sources */,
 				6623FA912D24261F005BE907 /* TimeKeenWidgetExtension.swift in Sources */,
+				77D500000000000000000301 /* ClockControlIntent.swift in Sources */,
 				6623FA922D24261F005BE907 /* TimeKeenWidgetExtensionBundle.swift in Sources */,
 				6641133B2CD64DC90065E014 /* ClockInState.swift in Sources */,
 				6641133A2CD64DBD0065E014 /* SharedData.swift in Sources */,
@@ -897,6 +904,7 @@
 				662294B92C46874F005707D1 /* PayPeriodList.swift in Sources */,
 				662294BF2C4A8554005707D1 /* TimesheetSummary.swift in Sources */,
 				6631C4942C7B50A70082D770 /* ClockIn.swift in Sources */,
+				77D500000000000000000302 /* ClockControlIntent.swift in Sources */,
 				77D500000000000000000101 /* ClockQueries.swift in Sources */,
 				6629125229607279007A5343 /* CurrentTimeEntryView.swift in Sources */,
 				669393E42986B2BD00CC661C /* ClockInState.swift in Sources */,

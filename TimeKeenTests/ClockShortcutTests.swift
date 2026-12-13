@@ -124,6 +124,24 @@ final class ClockShortcutTests: XCTestCase {
         XCTAssertEqual(entries.first?.onTheClock, 900)
     }
 
+    func testControlIntentUsesPhoneClockAndRejectsRepeatedDelivery() async throws {
+        let shortcuts = try makeShortcuts(now: .now)
+        let value = try ClockControlValue(snapshot: shortcuts.clock.snapshot)
+        let intent = ClockControlIntent(value)
+        intent.clock = shortcuts.clock
+        _ = try await intent.perform()
+        let revision = shortcuts.clock.snapshot.revision
+        XCTAssertTrue(shortcuts.clock.snapshot.canClockOut)
+        do {
+            _ = try await intent.perform()
+            XCTFail("Replaying a control must fail")
+        } catch {
+            XCTAssertEqual(error as? TimeClockActionError, .staleControl)
+        }
+        XCTAssertEqual(shortcuts.clock.snapshot.revision, revision)
+        XCTAssertEqual(try shortcuts.context.fetchCount(FetchDescriptor<TimeEntry>()), 0)
+    }
+
     func testQueriesMatchClockForEmptyWeekAndCorrectedRunningSession() async throws {
         let now = FakeDateProvider().now
         let shortcuts = try makeShortcuts(now: now)

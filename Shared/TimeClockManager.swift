@@ -8,13 +8,15 @@ import WidgetKit
 @Observable
 final class TimeClockManager {
     private let service: TimeClockActionService
+    private let reloadControl: () -> Void
     private var lastTap: ContinuousClock.Instant?
     @ObservationIgnored var didChange: (() -> Void)?
     private(set) var snapshot: TimeClockSnapshot
     var error: TimeClockActionError?
 
-    init(service: TimeClockActionService) {
+    init(service: TimeClockActionService, reloadControl: @escaping () -> Void = {}) {
         self.service = service
+        self.reloadControl = reloadControl
         snapshot = service.loadSnapshot(now: .now)
     }
 
@@ -50,8 +52,31 @@ final class TimeClockManager {
         }
     }
 
+    // Revalidate the exact action and transition shown by the system. A newer
+    // session can have the same state and even the same rounded start.
+    func performControl(_ displayed: ClockControlValue, at now: Date, tap: ContinuousClock.Instant = .now) throws {
+        refresh(at: now)
+        guard try ClockControlValue(snapshot: snapshot) == displayed else {
+            throw TimeClockActionError.staleControl
+        }
+        if let lastTap, tap - lastTap < .milliseconds(600) { throw TimeClockActionError.staleControl }
+        if let previous = snapshot.lastTap, now >= previous, now.timeIntervalSince(previous) < 0.6 {
+            throw TimeClockActionError.staleControl
+        }
+        // WidgetKit reloads the control after its intent finishes. Reloading it
+        // earlier can show the next action while taps are still being ignored.
+        _ = try apply(displayed.action, at: now).get()
+        lastTap = tap
+    }
+
     // Watch requests and shortcuts specify an action, independent of local button taps.
     func perform(_ action: WorkAction, at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
+        let result = apply(action, at: date)
+        if case .success = result { reloadControl() }
+        return result
+    }
+
+    private func apply(_ action: WorkAction, at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
         let result = switch action {
         case .clockIn: service.clockIn(at: date)
         case .clockOut: service.clockOut(at: date)

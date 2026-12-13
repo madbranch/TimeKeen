@@ -259,6 +259,16 @@
         }
       }
     },
+    "Clock in or out of your current session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commence ou termine une session de travail."
+          }
+        }
+      }
+    },
     "Clock in to start tracking time." : {
       "localizations" : {
         "fr" : {
@@ -297,6 +307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter de travailler maintenant"
+          }
+        }
+      }
+    },
+    "Clock Revision" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version du pointage"
           }
         }
       }
@@ -711,6 +731,16 @@
         }
       }
     },
+    "The clock just changed. Check its status and try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pointage vient de changer. Vérifie son état et réessaie."
+          }
+        }
+      }
+    },
     "This timesheet covers %@ through %@." : {
       "localizations" : {
         "fr" : {
@@ -937,6 +967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette semaine"
+          }
+        }
+      }
+    },
+    "Time Clock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointeuse"
           }
         }
       }

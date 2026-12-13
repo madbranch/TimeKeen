@@ -10,6 +10,7 @@ enum TimeClockActionError: LocalizedError, CustomLocalizedStringResourceConverti
     case invalidClockOutDate
     case futureTime
     case sessionChanged
+    case staleControl
     case correctionFailed
     case persistenceUnavailable
 
@@ -50,6 +51,8 @@ enum TimeClockActionError: LocalizedError, CustomLocalizedStringResourceConverti
                 comment: "Invalid clock-out date.")
         case .sessionChanged:
             return "This session has changed. Reopen it to adjust the time."
+        case .staleControl:
+            return "The clock just changed. Check its status and try again."
         case .correctionFailed:
             return "Couldn’t save the new time. Please try again."
         case .persistenceUnavailable:

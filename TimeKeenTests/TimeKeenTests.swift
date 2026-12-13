@@ -305,6 +305,60 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testClockControlRejectsStaleTapsAfterWatchChangesAndRelaunch() async throws {
+        let context = ModelContext(Previewing.modelContainer)
+        let service = makeService { entry in try context.transaction { context.insert(entry) } }
+        var reloads = 0
+        let clock = TimeClockManager(service: service) { reloads += 1 }
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        let originalStart = try ClockControlValue(snapshot: clock.snapshot)
+        XCTAssertEqual(originalStart.action, .clockIn)
+        _ = try await sendWatchRequest(.clockIn(start), to: phone)
+        let originalStop = try ClockControlValue(snapshot: service.loadSnapshot(now: start))
+        XCTAssertEqual(originalStop.action, .clockOut)
+        _ = try await sendWatchRequest(.clockOut(start + 60), to: phone)
+        let updatedStart = try ClockControlValue(snapshot: service.loadSnapshot(now: start + 60))
+        XCTAssertEqual(reloads, 2)
+        XCTAssertEqual(updatedStart.action, .clockIn)
+        XCTAssertThrowsError(try clock.performControl(originalStart, at: start + 90)) {
+            XCTAssertEqual($0 as? TimeClockActionError, .staleControl)
+        }
+        try clock.performControl(updatedStart, at: start + 120)
+        XCTAssertEqual(reloads, 2)
+        let relaunched = TimeClockManager(service: service)
+        XCTAssertEqual(relaunched.snapshot.clockInDate, start)
+        XCTAssertThrowsError(try relaunched.performControl(originalStop, at: start + 180)) {
+            XCTAssertEqual($0 as? TimeClockActionError, .staleControl)
+        }
+        XCTAssertTrue(relaunched.snapshot.canClockOut)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
+    func testClockControlGuardsRapidTapsAndUnavailableData() throws {
+        var entries: [TimeEntry] = []
+        let service = makeService { entries.append($0) }
+        let clock = TimeClockManager(service: service)
+        let start = makeDate(hour: 9, minute: 8)
+        let tap = ContinuousClock.now
+        let clockIn = try ClockControlValue(snapshot: clock.snapshot)
+        try clock.performControl(clockIn, at: start, tap: tap)
+        let clockOut = try ClockControlValue(snapshot: clock.snapshot)
+        XCTAssertThrowsError(try clock.performControl(clockIn, at: start + 1, tap: tap + .seconds(1)))
+        XCTAssertThrowsError(try clock.performControl(clockOut, at: start + 0.1, tap: tap + .milliseconds(100)))
+        XCTAssertThrowsError(try TimeClockManager(service: service).performControl(clockOut, at: start + 0.2))
+        XCTAssertTrue(entries.isEmpty)
+        try clock.performControl(clockOut, at: start + 2, tap: tap + .seconds(2))
+        XCTAssertThrowsError(try clock.performControl(clockOut, at: start + 3, tap: tap + .seconds(3)))
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.start, makeDate(hour: 9, minute: 15))
+        XCTAssertEqual(entries.first?.end, makeDate(hour: 9, minute: 30))
+        XCTAssertThrowsError(try ClockControlValue(snapshot: .unavailable))
+        XCTAssertThrowsError(try clock.performControl(.preview, at: start + 60))
+    }
+
+    @MainActor
     func testDelayedWatchStopCannotCloseAnotherSessionWithTheSameRoundedStart() async throws {
         let container = try openStore(makeStoreURL())
         let context = container.mainContext
