@@ -92,6 +92,7 @@ struct CurrentTimeEntryView: View {
                 Text("Current session · \(clock.clockInDuration.clockText)")
                     .font(.headline)
                     .monospacedDigit()
+                    .accessibilityLabel("Current session · \(clock.clockInDuration.clockText(width: .wide))")
                     .accessibilityIdentifier("ClockInDurationText")
                 if let start = clock.snapshot.clockInDate {
                     ClockTimeButton(action: .clockIn, date: start) { original, corrected in

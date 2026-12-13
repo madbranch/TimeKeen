@@ -3,6 +3,7 @@ import SwiftUI
 import SwiftData
 
 struct PayPeriodDetails: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.modelContext) private var context
     @Environment(\.dateProvider) private var dateProvider
     @Query var timeEntries: [TimeEntry]
@@ -27,7 +28,7 @@ struct PayPeriodDetails: View {
                 .contentMargins(.horizontal, 12, for: .scrollContent)
         } else {
             timesheet
-                .navigationTitle(title(for: payPeriod))
+                .navigationTitle(textSize.isAccessibilitySize ? "" : title(for: payPeriod))
                 .clockErrorAlert(clock)
         }
     }
@@ -48,7 +49,7 @@ struct PayPeriodDetails: View {
                 }
                 TimesheetSummary(week: week)
             } header: {
-                if alongsideClock {
+                if alongsideClock || textSize.isAccessibilitySize {
                     Text(title(for: payPeriod))
                         .accessibilityIdentifier("InlineTimesheetTitle")
                 }

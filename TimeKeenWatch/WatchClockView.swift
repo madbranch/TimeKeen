@@ -7,6 +7,7 @@ struct WatchClockView: View {
     @State private var showProgress = false
     @State private var showingPending = false
     @State private var confirmingDiscard = false
+    @State private var detailsPosition = ScrollPosition(edge: .top)
     let clock: WatchClockClient
 
     private var animation: Animation? {
@@ -28,6 +29,11 @@ struct WatchClockView: View {
                 ViewThatFits(in: .vertical) {
                     details
                     ScrollView { details }
+                        .scrollPosition($detailsPosition)
+                        .onChange(of: isWorking) {
+                            // VoiceOver may have scrolled to the week before the tap.
+                            detailsPosition.scrollTo(edge: .top)
+                        }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(animation, value: isWorking)
@@ -132,15 +138,12 @@ struct WatchClockView: View {
     private func progressDetails(today: TimeInterval, worked: TimeInterval, target: TimeInterval) -> some View {
         func minutes(_ seconds: TimeInterval) -> Duration { .seconds(Int(seconds / 60) * 60) }
         func time(_ seconds: TimeInterval) -> String { minutes(seconds).formatted(.time(pattern: .hourMinute)) }
-        func spoken(_ seconds: TimeInterval) -> String {
-            minutes(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
-        }
 
         return VStack(spacing: 1) {
             progressRow("Today", value: time(today))
-                .accessibilityValue(spoken(today))
+                .accessibilityValue(today.clockText(width: .wide))
             progressRow("Week", value: "\(time(worked)) / \(time(target))")
-                .accessibilityValue("\(spoken(worked)) of \(spoken(target))")
+                .accessibilityValue("\(worked.clockText(width: .wide)) of \(target.clockText(width: .wide))")
             GeometryReader { geometry in
                 Capsule()
                     .fill(.tint)
@@ -220,6 +223,7 @@ struct WatchClockView: View {
                     Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "00:00")
                         .font(.system(needsSyncReview ? .headline : .title2, design: .rounded).weight(.bold))
                         .monospacedDigit()
+                        .accessibilityLabel("Current session · \(duration.clockText(width: .wide))")
                 }
                 Text("Clocked in at \(Formatting.startEndFormatter.string(from: start))")
                     .font(.footnote)

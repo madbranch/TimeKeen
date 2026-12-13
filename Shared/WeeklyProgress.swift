@@ -9,12 +9,14 @@ struct WeeklyProgress {
     var overTarget: TimeInterval { max(0, worked - target) }
 
     // Display completed minutes throughout so the balance and total add up.
-    var balanceText: LocalizedStringResource {
+    var balanceText: LocalizedStringResource { balanceText(width: .narrow) }
+
+    func balanceText(width: Duration.UnitsFormatStyle.UnitWidth) -> LocalizedStringResource {
         if remaining > 0 {
             let minutesLeft = ceil(remaining / 60) * 60
-            return "\(minutesLeft.clockText) left"
+            return "\(minutesLeft.clockText(width: width)) left"
         } else if overTarget >= 60 {
-            return "\(overTarget.clockText) over target"
+            return "\(overTarget.clockText(width: width)) over target"
         }
         return "Target reached"
     }

@@ -76,7 +76,7 @@ private struct TodayTotal: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Today")
-        .accessibilityValue(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide)))
+        .accessibilityValue(seconds.clockText(width: .wide))
         .accessibilityIdentifier("TodayTotal")
     }
 }
@@ -107,6 +107,7 @@ private struct WeeklySummary: View {
             .background(.quaternary, in: Capsule())
             .accessibilityHidden(true)
             Text(progress.balanceText)
+                .accessibilityLabel(Text(progress.balanceText(width: .wide)))
         }
         .font(.headline)
         .monospacedDigit()
@@ -116,6 +117,7 @@ private struct WeeklySummary: View {
 
     private var totals: some View {
         Text("\(progress.worked.clockText) of \(progress.target.clockText)")
+            .accessibilityLabel("\(progress.worked.clockText(width: .wide)) of \(progress.target.clockText(width: .wide))")
             .font(.body)
             .foregroundStyle(.secondary)
     }

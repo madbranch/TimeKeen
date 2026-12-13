@@ -56,6 +56,7 @@ struct TimesheetSummary: View {
         VStack(alignment: .leading) {
             label.font(.headline)
             Text(worked.clockText)
+                .accessibilityLabel(worked.clockText(width: .wide))
             Text("\(decimalHours(worked)) decimal hours")
                 .foregroundStyle(.secondary)
         }

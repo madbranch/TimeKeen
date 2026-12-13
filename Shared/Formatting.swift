@@ -64,7 +64,9 @@ class Formatting {
 }
 
 extension TimeInterval {
-    var clockText: String {
-        Duration.seconds(Int(self / 60) * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    var clockText: String { clockText(width: .narrow) }
+
+    func clockText(width: Duration.UnitsFormatStyle.UnitWidth) -> String {
+        Duration.seconds(Int(self / 60) * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
     }
 }
