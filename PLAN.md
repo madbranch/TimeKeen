@@ -53,7 +53,7 @@ One-tap clocking is still under evaluation during everyday use.
 - [x] Group frequency, week start and weekly target under Timesheet. Preserve existing settings and use the same dates for history and export.
 - [x] Show daily totals for manual timesheet entry in hours and minutes and decimal hours. Verify that the days add up to the week and that a Monday–Sunday timesheet matches the dates on the clock.
 - [x] Show today’s total and weekly progress in the Watch app. Keep the clock action reachable without scrolling. Verify totals after a session completed on either device.
-- [ ] Show weekly progress in the iPhone Home Screen widget. Verify it reflects sessions completed on either device and corrections made on the phone.
+- [x] Show weekly progress in the iPhone Home Screen widget. Verify it reflects sessions completed on either device and corrections made on the phone.
 
 ### 4. Adapt and test the interface
 

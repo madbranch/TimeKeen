@@ -791,6 +791,93 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertThrowsError(try service.editEnd(of: last, from: corrected, to: original))
     }
 
+    @MainActor
+    func testWidgetReloadsAfterPhoneAndWatchSessionsAndPhoneCorrections() async throws {
+        let monday = makeDate(hour: 0, minute: 0)
+        let start = monday + 8 * 3600
+        let noon = monday + 12 * 3600
+        let end = monday + 17 * 3600
+        userDefaults.timesheetSchedule = TimesheetSchedule(frequency: .Monthly, firstWeekday: 2)
+        userDefaults.weeklyTargetMinutes = 450
+        let url = try makeStoreURL()
+        let context = ModelContext(try openStore(url))
+        context.insert(TimeEntry(from: monday - 7200, to: monday))
+        try context.save()
+
+        // Read through a separate container at the instant a refresh is requested.
+        let widgetStore = try openStore(url)
+        let settings = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        var reloads: [WeeklyWidgetEntry] = []
+        let service = TimeClockActionService(userDefaults: userDefaults, persistClockOut: { entry in
+            try context.transaction { context.insert(entry) }
+        }, reloadWidgets: {
+            do {
+                let timeline = try WeeklyWidgetEntry.timeline(at: end, container: widgetStore, defaults: settings)
+                reloads.append(try XCTUnwrap(timeline.first))
+            } catch {
+                XCTFail("Widget failed to read the shared store: \(error)")
+            }
+        })
+        let clock = TimeClockManager(service: service)
+        _ = try clock.perform(.clockIn, at: start + 900).get()
+        XCTAssertEqual(reloads.last?.weekTimerStart, start + 900)
+        try clock.editStart(from: start + 900, to: start, now: noon)
+        XCTAssertEqual(reloads.last?.weekTimerStart, start)
+        _ = try clock.perform(.clockOut, at: noon).get()
+        XCTAssertNil(reloads.last?.sessionStart)
+        XCTAssertEqual(reloads.last?.progress?.worked, 4 * 3600)
+
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context,
+                                                  userDefaults: userDefaults, settings: userDefaults)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        watch.apply(phone.update(at: noon))
+        XCTAssertTrue(watch.enqueue(.clockIn(noon + 3600 + 60)))
+        XCTAssertTrue(watch.enqueue(.clockOut(end - 60)))
+        _ = try await sendWatchRequest(.status, to: phone, queue: watch.queue)
+        XCTAssertEqual(reloads.count, 5)
+        XCTAssertNil(reloads.last?.weekTimerStart)
+        XCTAssertEqual(reloads.last?.progress?.worked, 8 * 3600)
+        XCTAssertEqual(reloads.last?.progress?.overTarget, 1800)
+
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.end)]))
+        let last = try XCTUnwrap(entries.last)
+        try clock.editEnd(of: last, from: end, to: end - 1800)
+        XCTAssertEqual(reloads.last?.progress?.worked, 450 * 60)
+        last.start += 900
+        clock.saveTimesheetChanges(in: context)
+        XCTAssertEqual(reloads.last?.progress?.remaining, 900)
+        userDefaults.weeklyTargetMinutes = 480
+        clock.timesheetDidChange()
+        XCTAssertEqual(reloads.last?.progress?.remaining, 2700)
+        context.delete(last)
+        clock.saveTimesheetChanges(in: context)
+        XCTAssertEqual(reloads.last?.progress?.worked, 4 * 3600)
+    }
+
+    func testWidgetWaitsForRoundedStartAndResetsAtConfiguredWeekBoundary() throws {
+        let monday = makeDate(hour: 0, minute: 0)
+        let tuesday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: monday))
+        userDefaults.timesheetSchedule = TimesheetSchedule(frequency: .Monthly, firstWeekday: 3)
+        let container = try openStore(makeStoreURL())
+        let context = ModelContext(container)
+        context.insert(TimeEntry(from: monday, to: monday + 3600))
+        try context.save()
+        let tap = tuesday - 20 * 60
+        let start = try makeService().clockIn(at: tap).get().effectiveDate
+        let timeline = try WeeklyWidgetEntry.timeline(at: tap, container: container, defaults: userDefaults)
+        XCTAssertEqual(timeline.map(\.date), [tap, start, tuesday])
+        XCTAssertNil(timeline.first?.weekTimerStart)
+        XCTAssertEqual(timeline.first?.progress?.worked, 3600)
+        XCTAssertEqual(timeline.first { $0.date == start }?.weekTimerStart, start - 3600)
+        XCTAssertEqual(timeline.last?.progress?.worked, 0)
+        XCTAssertEqual(timeline.last?.weekTimerStart, tuesday)
+        XCTAssertEqual(timeline.last?.sessionStart, start)
+
+        let fresh = try WeeklyWidgetEntry.timeline(at: tuesday + 600, container: container, defaults: userDefaults)
+        XCTAssertEqual(fresh.first?.progress?.worked, 600)
+        XCTAssertEqual(fresh.first?.weekTimerStart, tuesday)
+    }
+
     func testFirstLaunchAndRoundedFutureStartShowZeroProgressUntilWorkBegins() throws {
         let service = makeService()
         let now = makeDate(hour: 9, minute: 41)

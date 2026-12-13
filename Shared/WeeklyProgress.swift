@@ -8,6 +8,17 @@ struct WeeklyProgress {
     var remaining: TimeInterval { max(0, target - worked) }
     var overTarget: TimeInterval { max(0, worked - target) }
 
+    // Display completed minutes throughout so the balance and total add up.
+    var balanceText: LocalizedStringResource {
+        if remaining > 0 {
+            let minutesLeft = ceil(remaining / 60) * 60
+            return "\(minutesLeft.clockText) left"
+        } else if overTarget >= 60 {
+            return "\(overTarget.clockText) over target"
+        }
+        return "Target reached"
+    }
+
     init(containing date: Date, entries: [TimeEntry], targetMinutes: Int,
          clock: TimeClockSnapshot? = nil, calendar: Calendar = .current) {
         let week = calendar.dateInterval(of: .weekOfYear, for: date)!

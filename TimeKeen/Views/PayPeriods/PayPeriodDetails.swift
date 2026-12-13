@@ -2,7 +2,6 @@ import Combine
 import Foundation
 import SwiftUI
 import SwiftData
-import WidgetKit
 
 struct PayPeriodDetails: View {
     @Environment(\.modelContext) private var context
@@ -59,8 +58,7 @@ struct PayPeriodDetails: View {
                         for index in offsets {
                             context.delete(dayGroup.entries[index])
                         }
-                        clock.didChange?()
-                        WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+                        clock.saveTimesheetChanges(in: context)
                     }
                 } header: {
                     HStack {

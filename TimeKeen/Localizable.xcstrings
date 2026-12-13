@@ -11,32 +11,6 @@
         }
       }
     },
-    "**--**\nsince %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "**—** depuis %@"
-          }
-        }
-      }
-    },
-    "**%@**\nsince %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "**%1$@**\nsince %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "**%1$@** depuis %2$@"
-          }
-        }
-      }
-    },
     "%@" : {
       "localizations" : {
         "fr" : {
@@ -182,9 +156,6 @@
           }
         }
       }
-    },
-    "C" : {
-
     },
     "Cancel" : {
       "localizations" : {
@@ -680,9 +651,6 @@
         }
       }
     },
-    "Inline" : {
-
-    },
     "JSON" : {
       "localizations" : {
         "fr" : {
@@ -793,9 +761,6 @@
         }
       }
     },
-    "Rect" : {
-
-    },
     "Review Conflict" : {
       "localizations" : {
         "fr" : {
@@ -852,6 +817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencé à %@"
+          }
+        }
+      }
+    },
+    "Target · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif · %@"
           }
         }
       }
@@ -1142,12 +1117,12 @@
         }
       }
     },
-    "Unsupported widget family" : {
+    "Track your hours against your weekly target." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Famille de widget non supportée"
+            "value" : "Suivez vos heures par rapport à votre objectif hebdomadaire."
           }
         }
       }

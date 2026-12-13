@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import WidgetKit
 
 struct TimeEntryDetails: View {
     @Bindable var timeEntry: TimeEntry
@@ -52,7 +51,7 @@ struct TimeEntryDetails: View {
             if isEditing {
                 Button("Delete Time Entry", role: .destructive) {
                     context.delete(timeEntry)
-                    clock.didChange?()
+                    clock.saveTimesheetChanges(in: context)
                     dismiss()
                 }
             }
@@ -61,12 +60,16 @@ struct TimeEntryDetails: View {
             EditButton()
         }
         .onChange(of: isEditing) {
-            // We reload the widgets when done editing the entry.
             if !isEditing {
-                clock.didChange?()
-                WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+                clock.saveTimesheetChanges(in: context)
             }
         }
+        .onDisappear {
+            if isEditing && timeEntry.modelContext != nil {
+                clock.saveTimesheetChanges(in: context)
+            }
+        }
+        .clockErrorAlert(clock)
         .navigationTitle("\(timeEntry.start.formatted(date: .abbreviated, time: .omitted))")
     }
 }

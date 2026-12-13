@@ -1,129 +1,130 @@
-import WidgetKit
-import SwiftUI
 import SwiftData
+import SwiftUI
+import WidgetKit
 
-struct Provider: TimelineProvider {
+private struct Provider: TimelineProvider {
     let modelContainer: ModelContainer
-    
-    init(modelContainer: ModelContainer) {
-        self.modelContainer = modelContainer
+
+    func placeholder(in context: Context) -> WeeklyWidgetEntry {
+        .example
     }
-    
-    func placeholder(in context: Context) -> SimpleEntry {
-        return SimpleEntry.placeholderEntry
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (WeeklyWidgetEntry) -> Void) {
+        completion(context.isPreview ? .example : timeline().entries[0])
     }
-    
-    func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
-        completion(SimpleEntry.placeholderEntry)
+
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<WeeklyWidgetEntry>) -> Void) {
+        completion(timeline())
     }
-    
-    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<SimpleEntry>) -> Void) {
-        guard let userDefaults = SharedData.userDefaults else {
-            let timeline = Timeline(entries: [SimpleEntry.placeholderEntry], policy: .never)
-            completion(timeline)
-            return
-        }
-        
+
+    private func timeline() -> Timeline<WeeklyWidgetEntry> {
         let now = Date.now
-        let snapshot = TimeClockActionService(userDefaults: userDefaults).loadSnapshot(now: now)
-        let timerStart = snapshot.clockInState == .clockedInWorking ? now - snapshot.clockInDuration : nil
-        let payPeriod = userDefaults.timesheetSchedule.range(containing: now)
-        // We fetch data from SwiftData
-        let fetchDescriptor = FetchDescriptor(predicate: #Predicate<TimeEntry> { timeEntry in
-            return timeEntry.start >= payPeriod.lowerBound && timeEntry.start <= payPeriod.upperBound
-        })
-        let modelContext = ModelContext(modelContainer)
-        let timeEntries = (try? modelContext.fetch(fetchDescriptor)) ?? []
-        let entry = SimpleEntry(date: now, timerStart: timerStart, payPeriod: payPeriod, payPeriodOnTheClock: timeEntries.totalOnTheClock)
-        var entries = [entry]
-        if let timerStart, timerStart > now {
-            var runningEntry = entry
-            runningEntry.date = timerStart
-            entries.append(runningEntry)
+        do {
+            let entries = try WeeklyWidgetEntry.timeline(at: now, container: modelContainer,
+                                                         defaults: SharedData.userDefaults)
+            return Timeline(entries: entries, policy: .atEnd)
+        } catch {
+            let unavailable = WeeklyWidgetEntry(date: now, progress: nil, sessionStart: nil)
+            return Timeline(entries: [unavailable], policy: .after(now + 15 * 60))
         }
-        completion(Timeline(entries: entries, policy: .after(payPeriod.upperBound)))
     }
 }
 
-struct SimpleEntry: TimelineEntry {
-    var date: Date
-    let timerStart: Date?
-    let payPeriod: ClosedRange<Date>
-    let payPeriodOnTheClock: TimeInterval
-
-    static var placeholderEntry: SimpleEntry {
-        SimpleEntry(date: .now, timerStart: nil, payPeriod: Date.now...Date.now, payPeriodOnTheClock: .zero)
+private extension WeeklyWidgetEntry {
+    static var example: Self {
+        let now = Date.now
+        let start = Calendar.current.dateInterval(of: .weekOfYear, for: now)!.start
+        let entry = TimeEntry(from: start, to: start + 24.5 * 3600)
+        let progress = WeeklyProgress(containing: now, entries: [entry], targetMinutes: WeeklyTarget.defaultMinutes)
+        return Self(date: now, progress: progress, sessionStart: nil)
     }
 }
 
-struct TimeKeenWidgetExtensionEntryView : View {
-    var entry: Provider.Entry
-    
-    init(entry: Provider.Entry) {
-        self.entry = entry
-    }
-    
-    @Environment(\.widgetFamily) var family
-    
+private struct WeeklyWidgetView: View {
+    let entry: WeeklyWidgetEntry
+
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            Text("C")
-        case .accessoryRectangular:
-            Text("Rect")
-        case .accessoryInline:
-            Text("Inline")
-        case .systemSmall:
-            if let timerDate = entry.timerStart, timerDate <= entry.date {
-                VStack {
-                    Text("\(timerDate, style: .timer)")
-                        .font(.largeTitle)
-                        .fontDesign(.rounded)
-                        .minimumScaleFactor(0.005)
-                        .lineLimit(1)
-                    
-                    let payPeriodTimerDate = timerDate - entry.payPeriodOnTheClock
-                    
-                    Text( "**\(payPeriodTimerDate, style: .timer)**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        if let progress = entry.progress {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("This week")
+                    .font(.subheadline.weight(.semibold))
+                Group {
+                    if let start = entry.weekTimerStart {
+                        Text(.currentDate, format: .timer(countingUpIn: start..<progress.week.end))
+                    } else {
+                        Text(progress.worked.clockText)
+                    }
                 }
-            } else {
-                if (entry.payPeriodOnTheClock <= TimeInterval.zero) {
-                    Text("**--**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+
+                Spacer(minLength: 0)
+                Group {
+                    if let start = entry.weekTimerStart {
+                        ProgressView(timerInterval: start...(start + progress.target), countsDown: false) {
+                            EmptyView()
+                        } currentValueLabel: {
+                            EmptyView()
+                        }
+                    } else {
+                        ProgressView(value: min(progress.worked, progress.target), total: progress.target)
+                    }
+                }
+                .progressViewStyle(.linear)
+                .tint(ColorPalette.secondary.color)
+                .accessibilityHidden(true)
+
+                Text("Target · \(progress.target.clockText)")
+                    .font(.caption)
+                Spacer(minLength: 0)
+                footer(progress)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            Text(TimeClockActionError.unavailable.localizedDescription)
+        }
+    }
+
+    @ViewBuilder
+    private func footer(_ progress: WeeklyProgress) -> some View {
+        if let start = entry.sessionStart {
+            HStack(spacing: 5) {
+                Image(systemName: "play.fill")
+                    .imageScale(.small)
+                    .accessibilityLabel("Clocked in")
+                if start <= entry.date {
+                    Text(start, style: .timer)
                 } else {
-                    Text("**\(Formatting.timeIntervalFormatter.string(from: max(entry.payPeriodOnTheClock, TimeInterval())) ?? "--")**\nsince \(Formatting.yearlessDateformatter.string(from: entry.payPeriod.lowerBound))")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    Text(TimeInterval.zero.clockText)
                 }
             }
-        default:
-            Text("Unsupported widget family")
+            .accessibilityElement(children: .combine)
+        } else {
+            Text(progress.balanceText)
         }
     }
 }
 
 struct TimeKeenWidgetExtension: Widget {
-    let kind: String = "TimeKeenWidgetExtension"
-    
-    let modelContainer: ModelContainer = DataModel.createModelContainer();
-    
+    private let modelContainer = DataModel.createModelContainer()
+
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider(modelContainer: modelContainer)) { entry in
-            TimeKeenWidgetExtensionEntryView(entry: entry)
+        StaticConfiguration(kind: WeeklyWidgetEntry.kind, provider: Provider(modelContainer: modelContainer)) { entry in
+            WeeklyWidgetView(entry: entry)
                 .containerBackground(ColorPalette.primary.color.gradient, for: .widget)
                 .foregroundStyle(.white)
-                .modelContainer(modelContainer)
         }
-#if os(watchOS)
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
-#else
+        .configurationDisplayName("This week")
+        .description("Track your hours against your weekly target.")
         .supportedFamilies([.systemSmall])
-#endif
     }
 }
 
 #Preview(as: .systemSmall) {
     TimeKeenWidgetExtension()
 } timeline: {
-    SimpleEntry.placeholderEntry
+    WeeklyWidgetEntry.example
 }

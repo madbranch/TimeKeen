@@ -26,7 +26,7 @@ final class TimeClockManager {
                 }
             },
             reloadWidgets: {
-                WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+                WidgetCenter.shared.reloadTimelines(ofKind: WeeklyWidgetEntry.kind)
             }
         )
     }
@@ -76,6 +76,21 @@ final class TimeClockManager {
     func editEnd(of entry: TimeEntry, from original: Date, to date: Date) throws {
         try service.editEnd(of: entry, from: original, to: date)
         didChange?()
+    }
+
+    func timesheetDidChange() {
+        service.reloadWidgets()
+        didChange?()
+    }
+
+    func saveTimesheetChanges(in context: ModelContext) {
+        do {
+            // The widget reads through its own context and cannot see pending edits.
+            try context.save()
+            timesheetDidChange()
+        } catch {
+            self.error = .correctionFailed
+        }
     }
 }
 

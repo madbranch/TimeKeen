@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import WidgetKit
 
 enum PayPeriodListValue {
     case payPeriodList
@@ -55,7 +54,7 @@ struct ContentView: View {
                 .navigationDestination(for: TimeEntry.self) { timeEntry in
                     TimeEntryDetails(for: timeEntry)
                 }
-                .sheet(isPresented: $isEditingSettings, onDismiss: { clock.didChange?() }) {
+                .sheet(isPresented: $isEditingSettings, onDismiss: clock.timesheetDidChange) {
                     PayPeriodSettingsSheet(schedule: $schedule)
                 }
                 .sheet(item: $payPeriod) { payPeriod in
@@ -77,7 +76,6 @@ struct ContentView: View {
         }
         .onChange(of: schedule) { _, updated in
             (SharedData.userDefaults ?? .standard).timesheetSchedule = updated
-            WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
         }
         .onChange(of: quickActionProvider.quickAction, initial: true) { _, action in
             guard let action else { return }

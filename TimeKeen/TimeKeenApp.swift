@@ -76,7 +76,7 @@ struct TimeKeenApp: App {
                         break
                     case .active:
                         updateQuickActions()
-                        WidgetCenter.shared.reloadTimelines(ofKind: "TimeKeenWidgetExtension")
+                        WidgetCenter.shared.reloadTimelines(ofKind: WeeklyWidgetEntry.kind)
                         break
                     @unknown default:
                         break

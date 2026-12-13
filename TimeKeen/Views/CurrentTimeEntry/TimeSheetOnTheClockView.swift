@@ -1,12 +1,6 @@
 import SwiftUI
 import SwiftData
 
-extension TimeInterval {
-    var clockText: String {
-        Duration.seconds(Int(self / 60) * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
-    }
-}
-
 struct TimeSheetOnTheClockView: View {
     @Environment(TimeClockManager.self) private var clock
     @AppStorage(SharedData.Keys.weeklyTargetMinutes.rawValue, store: SharedData.userDefaults)
@@ -90,17 +84,6 @@ private struct TodayTotal: View {
 private struct WeeklySummary: View {
     let progress: WeeklyProgress
 
-    // Display completed minutes throughout so the balance and total add up.
-    private var balance: Text {
-        if progress.remaining > 0 {
-            let remaining = ceil(progress.remaining / 60) * 60
-            return Text("\(remaining.clockText) left")
-        } else if progress.overTarget >= 60 {
-            return Text("\(progress.overTarget.clockText) over target")
-        }
-        return Text("Target reached")
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ViewThatFits(in: .horizontal) {
@@ -123,7 +106,7 @@ private struct WeeklySummary: View {
             .frame(height: 10)
             .background(.quaternary, in: Capsule())
             .accessibilityHidden(true)
-            balance
+            Text(progress.balanceText)
         }
         .font(.headline)
         .monospacedDigit()

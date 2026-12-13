@@ -79,7 +79,7 @@ final class TimeClockActionService: TimeClockActionHandling {
     private let userDefaults: UserDefaults?
     private let calendar: Calendar
     private let persistClockOut: ClockOutPersistence?
-    private let reloadWidgets: WidgetReloader
+    let reloadWidgets: WidgetReloader
 
     init(
         userDefaults: UserDefaults? = SharedData.userDefaults,
