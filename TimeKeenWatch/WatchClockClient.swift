@@ -49,6 +49,28 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
     }
 
     func activate() {
+#if DEBUG && targetEnvironment(simulator)
+        if CommandLine.arguments.contains("snapshot-workday") {
+            // watchOS displays the simulator's actual time. Anchor the sample
+            // session to it and share the same state with the complication.
+            let now = Date.now
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: now)
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+            let firstDay = calendar.date(byAdding: .day, value: -2, to: today)!
+            let progress = WatchClockUpdate.Progress(
+                savedByDay: [firstDay: 7.5 * 3600, yesterday: 9.5 * 3600, today: 3600],
+                firstWeekday: calendar.component(.weekday, from: firstDay),
+                target: 40 * 3600, minuteInterval: 15, legacyBreaks: []
+            )
+            // Align the second-by-second timer with the minute-based totals.
+            let minute = calendar.dateInterval(of: .minute, for: now)!.start
+            apply(WatchClockUpdate(status: .working(start: minute - 26 * 60, deducted: 0),
+                                   capturedAt: now, progress: progress))
+            isRefreshing = false
+            return
+        }
+#endif
         guard !isProcessing, !isActivating else { return }
         isRefreshing = true
         // Activation or the first status reply can stall away from the phone.

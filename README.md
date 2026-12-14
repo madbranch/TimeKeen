@@ -24,3 +24,7 @@ You can also ask “Hey Siri, am I clocked in with Time Keen?” See [Using Siri
 The redesign focuses on one-tap clocking from iPhone and Apple Watch, plus a weekly target so you can see how many hours you have left or how far you’ve gone over.
 
 See the [development plan](PLAN.md) for product decisions and progress.
+
+## Release materials
+
+Run `./takeSnapshots` to refresh the English and French screenshots and prepare the website images. See the [simulator setup and shorter commands](Marketing/README.md) and [App Store copy](Marketing/AppStore.md).

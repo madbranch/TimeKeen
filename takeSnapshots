@@ -1,182 +1,159 @@
-#!/usr/bin/env bash
+#!/usr/bin/env ruby
+# Run from anywhere. See Marketing/README.md for the one-time Watch setup.
+require "fileutils"
+require "json"
+require "open3"
+require "tmpdir"
 
-set -euo pipefail
+Dir.chdir(__dir__)
+PHONE = "iPhone 17"
+WATCH = "Time Keen Screenshots"
+WATCH_APP = "com.timekeen.TimeKeen.watchkitapp"
+LANGUAGES = %w[en fr]
+FASTLANE = File.exist?("Gemfile") ? %w[bundle exec fastlane] : %w[fastlane]
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_PATH="$ROOT_DIR/TimeKeen.xcodeproj"
-SCHEME_NAME="TimeKeenUISnapshots"
+def run(*args)
+  abort "Failed: #{args.join(' ')}" unless system(*args)
+end
 
-STATUS_BAR_ARGS=(
-  --time 9:41
-  --dataNetwork wifi
-  --wifiMode active
-  --wifiBars 3
-  --cellularMode active
-  --cellularBars 4
-  --batteryState charged
-  --batteryLevel 100
-)
+def output(*args)
+  text, status = Open3.capture2(*args)
+  abort "Failed: #{args.join(' ')}" unless status.success?
+  text.strip
+end
 
-PREFERRED_DEVICES=(
-  "iPhone 17"
-)
+def sim(*args)
+  run("xcrun", "simctl", *args)
+end
 
-FRAMEIT_SUPPORTED_DEVICES=(
-  "iPhone 17"
-)
+def simulators(platform, names)
+  devices = JSON.parse(output("xcrun", "simctl", "list", "devices", "available", "-j")).fetch("devices")
+  versions = {}
+  devices.each do |runtime, list|
+    next unless runtime.include?(".#{platform}-")
+    matches = names.map { |name| list.find { |device| device["name"] == name } }
+    next if matches.include?(nil)
+    version = runtime.split(".#{platform}-").last.tr("-", ".")
+    versions[version] = matches.map { |match| match.fetch("udid") }
+  end
+  versions.max_by { |version, _| version.split(".").map(&:to_i) }
+end
 
-fastlane_cmd() {
-  if [[ -f "$ROOT_DIR/Gemfile" ]]; then
-    echo "bundle exec fastlane"
-  else
-    echo "fastlane"
-  fi
-}
+def capture_phones(names, stage)
+  frame = ENV.fetch("ENABLE_FRAMEIT", "1") == "1"
+  abort "Use ENABLE_FRAMEIT=0 for devices other than #{PHONE}." if frame && names != [PHONE]
+  version, ids = simulators("iOS", names)
+  abort "No common iOS simulator runtime for #{names.join(', ')}." unless ids
+  begin
+    ids.each do |id|
+      sim("bootstatus", id, "-b")
+      sim("status_bar", id, "override", "--time", "9:41", "--dataNetwork", "wifi",
+          "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active",
+          "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100")
+    end
+    env = { "SNAPSHOT_DEVICES" => names.join(","), "SNAPSHOT_IOS_VERSION" => version }
+    run(env, *FASTLANE, "snapshot", "--output_directory", stage)
+  ensure
+    # Fastlane usually shuts the simulator down, which clears overrides too.
+    booted = JSON.parse(output("xcrun", "simctl", "list", "devices", "booted", "-j")).fetch("devices")
+    active_ids = booted.values.flatten.map { |device| device.fetch("udid") }
+    (ids & active_ids).each { |id| sim("status_bar", id, "clear") }
+  end
 
-resolve_destinations() {
-  local destinations
-  destinations="$(xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME_NAME" -showdestinations 2>&1)"
+  # Snapshot also collects unrelated PNGs left in Fastlane's shared cache.
+  scenes = JSON.parse(File.read("screenshots/Framefile.json")).fetch("data").map { |entry| entry.fetch("filter") }
+  raw = LANGUAGES.product(names, scenes).map { |lang, device, scene| "#{lang}/#{device}-#{scene}.png" }
+  expected = raw.map { |path| "#{stage}/#{path}" }
+  extra = Dir.glob("#{stage}/*/*.png") - expected
+  extra.each { |path| File.delete(path) }
+  if frame
+    FileUtils.cp_r(%w[screenshots/Framefile.json screenshots/background.jpg screenshots/fonts], stage)
+    LANGUAGES.each { |lang| FileUtils.cp("screenshots/#{lang}/title.strings", "#{stage}/#{lang}") }
+    Dir.chdir(stage) { run(*FASTLANE, "frameit") }
+    raw += raw.map { |path| path.sub(/\.png$/, "_framed.png") }
+  end
+  # Fastlane's HTML report also includes any files from the shared cache.
+  raw << "screenshots.html" if extra.empty?
+  raw
+end
 
-  DESTINATIONS="$destinations" ruby <<'RUBY'
-require "rubygems"
+def install_watch
+  _, ids = simulators("watchOS", [WATCH])
+  abort "Create a 46 mm simulator named '#{WATCH}' first. See Marketing/README.md." unless ids
+  id = ids.first
+  sim("bootstatus", id, "-b")
+  build = File.expand_path("~/Library/Developer/Xcode/DerivedData/TimeKeenScreenshots")
+  run("xcodebuild", "-quiet", "-project", "TimeKeen.xcodeproj", "-scheme", "TimeKeenWatch",
+      "-destination", "platform=watchOS Simulator,id=#{id}", "-configuration", "Debug",
+      "-derivedDataPath", build, "ONLY_ACTIVE_ARCH=YES", "build")
+  sim("install", id, "#{build}/Build/Products/Debug-watchsimulator/TimeKeenWatch.app")
+  id
+end
 
-requested = ENV.fetch("REQUESTED_DEVICES", "").lines.map(&:strip).reject(&:empty?)
-entries = ENV.fetch("DESTINATIONS").lines.each_with_object([]) do |line, acc|
-  match = line.match(/\{ platform:iOS Simulator, arch:[^,]+, id:([^,]+), OS:([^,]+), name:(.+) \}/)
-  next unless match
+def capture_screen(id, path, samples)
+  # Wait for the blue clock button or the mint ring at the top, left and
+  # bottom of the upper-left Modular slot on the 46 mm multicolour face.
+  check = samples.map { |x, y| "p{#{x},#{y}}.g > 0.45 && p{#{x},#{y}}.b > 0.45 && p{#{x},#{y}}.r < 0.3" }
+  12.times do
+    sleep 1
+    sim("io", id, "screenshot", path)
+    return if output("magick", path, "-format", "%[fx:#{check.join(' && ')}]", "info:") == "1"
+  end
+  abort "Unexpected Watch screen for #{path}. Check the simulator setup in Marketing/README.md."
+end
 
-  acc << {
-    id: match[1],
-    os: Gem::Version.new(match[2]),
-    os_string: match[2],
-    name: match[3].strip
+def capture_watch(stage)
+  id = install_watch
+  FileUtils.mkdir_p("#{stage}/watch")
+  LANGUAGES.each do |lang|
+    sim("launch", "--terminate-running-process", id, WATCH_APP, "snapshot-workday",
+        "-AppleLanguages", "(#{lang})", "-AppleLocale", "#{lang}_CA")
+    begin
+      capture_screen(id, "#{stage}/watch/#{lang}-clock.png", [[75, 430], [340, 430]])
+    ensure
+      sim("terminate", id, WATCH_APP)
+    end
+  end
+  capture_screen(id, "#{stage}/watch/modular.png", [[73, 79], [23, 129], [73, 178]])
+  %w[watch/en-clock.png watch/fr-clock.png watch/modular.png]
+end
+
+def prepare_website(stage, device, captures)
+  sources = {
+    "clock" => "en/#{device}-02ClockedIn.png",
+    "timesheet" => "en/#{device}-04CurrentTimeSheet.png",
+    "watch" => "watch/en-clock.png",
+    "modular" => "watch/modular.png"
   }
+  sources.each do |name, path|
+    root = captures.include?(path) ? stage : "screenshots"
+    run("magick", "#{root}/#{path}", "-resize", "800x>", "-strip", "-define", "webp:lossless=true",
+        "#{stage}/#{name}.webp")
+  end
+  FileUtils.mkdir_p("docs/assets/screens")
+  sources.each_key { |name| FileUtils.cp("#{stage}/#{name}.webp", "docs/assets/screens/") }
 end
 
-iphone_entries = entries.select { |entry| entry[:name].start_with?("iPhone ") }
-abort("No iPhone simulator destinations are available for #{ENV.fetch("SCHEME_NAME")}.") if iphone_entries.empty?
-
-requested = iphone_entries.map { |entry| entry[:name] }.uniq if requested.empty?
-
-selected = []
-requested.each do |name|
-  match = iphone_entries
-    .select { |entry| entry[:name] == name }
-    .max_by { |entry| entry[:os] }
-
-  next unless match
-
-  selected << match
-  break unless ENV["SELECT_ALL_MATCHES"] == "1"
+ENV["FASTLANE_SKIP_UPDATE_CHECK"] = ENV["FASTLANE_OPT_OUT_USAGE"] = "1"
+ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "30"
+mode = ARGV.shift if ARGV.first&.start_with?("--")
+options = %w[--website-only --phone-only --watch-only --setup-watch]
+abort "Use #{options.join(', ')}" if mode && !options.include?(mode)
+if mode == "--setup-watch"
+  install_watch
+  puts "Select Modular and add Time Keen in the top-left slot. See Marketing/README.md."
+  exit
 end
-
-if selected.empty?
-  fallback = iphone_entries.max_by { |entry| [entry[:os], entry[:name]] }
-  selected = [fallback]
+names = ARGV.empty? ? ENV.fetch("SNAPSHOT_DEVICES", PHONE).split(",").map(&:strip) : ARGV
+abort "Specify an iPhone simulator name." if names.empty? || names.any? { |name| !name.start_with?("iPhone ") || name.include?("/") }
+Dir.mktmpdir("timekeen-shots") do |stage|
+  captures = []
+  captures += capture_phones(names, stage) if mode.nil? || mode == "--phone-only"
+  captures += capture_watch(stage) if mode.nil? || mode == "--watch-only"
+  captures.each { |path| abort "Missing #{path}" unless File.size?("#{stage}/#{path}") }
+  prepare_website(stage, names.first, captures)
+  captures.each do |path|
+    FileUtils.mkdir_p(File.dirname("screenshots/#{path}"))
+    FileUtils.install("#{stage}/#{path}", "screenshots/#{path}", mode: 0644)
+  end
 end
-
-common_versions = selected
-  .map { |entry| iphone_entries.select { |candidate| candidate[:name] == entry[:name] }.map { |candidate| candidate[:os_string] } }
-  .reduce { |intersection, versions| intersection & versions }
-
-abort("No common iOS simulator runtime found for #{selected.map { |entry| entry[:name] }.join(", ")}.") if common_versions.nil? || common_versions.empty?
-
-runtime = common_versions.max_by { |version| Gem::Version.new(version) }
-selected = selected.map do |entry|
-  iphone_entries.find { |candidate| candidate[:name] == entry[:name] && candidate[:os_string] == runtime }
-end
-
-selected.each do |entry|
-  puts [entry[:name], entry[:id], entry[:os_string]].join("\t")
-end
-RUBY
-}
-
-main() {
-  local requested_devices=()
-  local resolved=()
-  local line
-  local select_all_matches="0"
-
-  if [[ $# -gt 0 ]]; then
-    select_all_matches="1"
-    requested_devices=("$@")
-  elif [[ -n "${SNAPSHOT_DEVICES:-}" ]]; then
-    select_all_matches="1"
-    IFS=',' read -r -a requested_devices <<<"$SNAPSHOT_DEVICES"
-  else
-    requested_devices=("${PREFERRED_DEVICES[@]}")
-  fi
-
-  while IFS= read -r line; do
-    resolved+=("$line")
-  done < <(REQUESTED_DEVICES="$(printf '%s\n' "${requested_devices[@]}")" SCHEME_NAME="$SCHEME_NAME" SELECT_ALL_MATCHES="$select_all_matches" resolve_destinations)
-
-  if [[ ${#resolved[@]} -eq 0 ]]; then
-    echo "Failed to resolve any simulator destinations." >&2
-    exit 1
-  fi
-
-  local ios_version=""
-  local selected_names=()
-  local selected_ids=()
-
-  for line in "${resolved[@]}"; do
-    IFS=$'\t' read -r name id os <<<"$line"
-    selected_names+=("$name")
-    selected_ids+=("$id")
-    ios_version="$os"
-  done
-
-  export SNAPSHOT_DEVICES
-  SNAPSHOT_DEVICES="$(IFS=,; echo "${selected_names[*]}")"
-  export SNAPSHOT_IOS_VERSION="$ios_version"
-
-  local enable_frameit="${ENABLE_FRAMEIT:-1}"
-  if [[ "$enable_frameit" == "1" ]]; then
-    local unsupported_devices=()
-    local supported="0"
-
-    for name in "${selected_names[@]}"; do
-      supported="0"
-      for supported_name in "${FRAMEIT_SUPPORTED_DEVICES[@]}"; do
-        if [[ "$name" == "$supported_name" ]]; then
-          supported="1"
-          break
-        fi
-      done
-
-      if [[ "$supported" != "1" ]]; then
-        unsupported_devices+=("$name")
-      fi
-    done
-
-    if [[ ${#unsupported_devices[@]} -gt 0 ]]; then
-      echo "frameit is enabled, but the current fastlane device frames do not support: ${unsupported_devices[*]}" >&2
-      echo "Use a supported device (${FRAMEIT_SUPPORTED_DEVICES[*]}) or run with ENABLE_FRAMEIT=0." >&2
-      exit 1
-    fi
-  fi
-
-  echo "Using simulators: $SNAPSHOT_DEVICES (iOS $SNAPSHOT_IOS_VERSION)"
-
-  for id in "${selected_ids[@]}"; do
-    xcrun simctl boot "$id" >/dev/null 2>&1 || true
-    xcrun simctl bootstatus "$id" -b
-    xcrun simctl status_bar "$id" override "${STATUS_BAR_ARGS[@]}" || true
-  done
-
-  local fastlane
-  fastlane="$(fastlane_cmd)"
-  (cd "$ROOT_DIR" && eval "$fastlane snapshot")
-
-  if [[ "$enable_frameit" == "1" && -d "$ROOT_DIR/screenshots" ]]; then
-    (cd "$ROOT_DIR/screenshots" && eval "$fastlane frameit")
-  fi
-
-  for id in "${selected_ids[@]}"; do
-    xcrun simctl status_bar "$id" clear >/dev/null 2>&1 || true
-  done
-}
-
-main "$@"

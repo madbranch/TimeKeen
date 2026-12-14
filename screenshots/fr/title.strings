@@ -1,11 +1,5 @@
-
-"01ClockedOut" = "Commencer";
-
-"02ClockedIn" = "Travailler";
-
-"03ClockedOut" = "Arrêter";
-
-"04CurrentTimeSheet" = "Réviser le temps travaillé";
-
-"05TimeSheets" = "Vérifier le temps noté";
-
+"01ClockedOut" = "Reprenez le travail";
+"02ClockedIn" = "Suivez votre semaine";
+"03ClockedOut" = "Chaque session compte";
+"04CurrentTimeSheet" = "Notez vos heures par jour";
+"05TimeSheets" = "Revoyez vos semaines";

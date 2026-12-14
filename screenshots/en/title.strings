@@ -1,11 +1,5 @@
-
-"01ClockedOut" = "Clock In";
-
-"02ClockedIn" = "Work";
-
-"03ClockedOut" = "Clock Out";
-
-"04CurrentTimeSheet" = "Review Logged Time";
-
-"05TimeSheets" = "Check Previous Time Sheets";
-
+"01ClockedOut" = "Pick up where you left off";
+"02ClockedIn" = "See your weekly progress";
+"03ClockedOut" = "Count every session";
+"04CurrentTimeSheet" = "Fill in your timesheet";
+"05TimeSheets" = "Look back at past weeks";
