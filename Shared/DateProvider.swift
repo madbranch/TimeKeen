@@ -12,18 +12,31 @@ final class RealDateProvider: DateProvider {
 }
 
 final class FakeDateProvider: DateProvider {
-    private let fakeNow: Date = {
-        let dateComponents = DateComponents(year: 2024, month: 9, day: 11, hour: 9, minute: 41)
-        return Calendar.current.date(from: dateComponents)!
-    }()
-    
-    var now: Date {
-        fakeNow
+    let now: Date
+
+    init(hour: Int = 9, minute: Int = 41) {
+        let components = DateComponents(year: 2024, month: 9, day: 11, hour: hour, minute: minute)
+        now = Calendar.current.date(from: components)!
     }
 }
 
+// The walkthrough uses normal persistence and WatchConnectivity, without the
+// seeded entries or preference resets used by the screenshot tests.
+let appDateProvider: DateProvider = {
+#if DEBUG && targetEnvironment(simulator)
+    if let time = UserDefaults.standard.string(forKey: "TimeKeenWalkthroughTime") {
+        let parts = time.split(separator: ":")
+        if parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]),
+           (0..<24).contains(hour), (0..<60).contains(minute) {
+            return FakeDateProvider(hour: hour, minute: minute)
+        }
+    }
+#endif
+    return RealDateProvider()
+}()
+
 private struct DateProviderKey: EnvironmentKey {
-    static let defaultValue: DateProvider = RealDateProvider()
+    static let defaultValue = appDateProvider
 }
 
 extension EnvironmentValues {

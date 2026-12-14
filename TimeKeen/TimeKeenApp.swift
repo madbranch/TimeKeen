@@ -40,7 +40,7 @@ struct TimeKeenApp: App {
                 fatalError("Failed to add testing data")
             }
         } else {
-            dateProvider = RealDateProvider()
+            dateProvider = appDateProvider
         }
 #else
         dateProvider = RealDateProvider()
@@ -66,7 +66,8 @@ struct TimeKeenApp: App {
                                        settings: SharedData.userDefaults ?? .standard, dateProvider: dateProvider)
         AppDependencyManager.shared.add(dependency: shortcuts)
         TimeKeenShortcuts.updateAppShortcutParameters()
-        watch = PhoneWatchConnectivityManager(clock: clock, context: modelContainer.mainContext)
+        watch = PhoneWatchConnectivityManager(clock: clock, context: modelContainer.mainContext,
+                                              dateProvider: dateProvider)
         watch.activate()
     }
     

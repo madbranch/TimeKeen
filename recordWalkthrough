@@ -69,9 +69,14 @@ def runner(name, id)
    "-parallel-testing-enabled", "NO"]
 end
 
-def launch(id, bundle)
+def launch(id, bundle, time)
   sim("launch", "--terminate-running-process", id, bundle, "-AppleLanguages", "(en)",
-      "-AppleLocale", "en_GB", "-AppleICUForce24HourTime", "YES")
+      "-AppleLocale", "en_GB", "-AppleICUForce24HourTime", "YES", "-TimeKeenWalkthroughTime", time)
+end
+
+def rounded_minutes(time)
+  hour, minute = time.split(":").map(&:to_i)
+  ((hour * 60 + minute + 7) / 15) * 15
 end
 
 def record(name, id, scene)
@@ -103,7 +108,7 @@ def record(name, id, scene)
   markers
 end
 
-def capture(stage)
+def capture(stage, time)
   products = "#{CACHE}/App/Build/Products"
   phone_app = "#{products}/Debug-iphonesimulator/TimeKeen.app"
   phone = sim("create", "Time Keen Review Phone", "iPhone 17", runtime("iOS"))
@@ -118,31 +123,51 @@ def capture(stage)
     Dir.chdir(stage) { build_runners("Phone" => phone, "Watch" => watch) }
     puts "Starting the temporary iPhone and Watch…"
     [phone, watch].each { |id| sim("bootstatus", id, "-b") }
+    sim("status_bar", phone, "override", "--time", time, "--dataNetwork", "wifi",
+        "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active",
+        "--cellularBars", "4")
     puts "Installing Time Keen…"
     sim("install", phone, phone_app)
     sim("install", watch, "#{products}/Debug-watchsimulator/TimeKeenWatch.app")
-    launch(phone, PHONE)
-    launch(watch, WATCH)
+    launch(phone, PHONE, time)
+    launch(watch, WATCH, time)
     Dir.chdir(stage) do
       start = record("Watch", watch, "Start")
+      expected = format("%02d:%02d", *rounded_minutes(time).divmod(60))
+      abort "Expected Watch start at #{expected}" unless start.last.fetch("clock") == expected
       finish = record("Phone", phone, "Finish")
       abort "Watch and iPhone start times differ" unless start.last.fetch("clock") == finish.first.fetch("clock")
       sim("shutdown", watch)
       sim("uninstall", phone, PHONE)
       sim("install", phone, phone_app)
-      launch(phone, PHONE)
-      record("Phone", phone, "Solo")
+      launch(phone, PHONE, time)
+      solo = record("Phone", phone, "Solo")
+      abort "Expected iPhone end at #{expected}" unless solo.last.fetch("clock") == expected
+      # watchOS doesn't support simctl status_bar. Keep the unrounded time with
+      # the footage so --render-only can match the Watch status bar to the phone.
+      File.write("Time.json", JSON.generate(time))
     end
   ensure
     [watch, phone].compact.each { |id| system("xcrun", "simctl", "delete", id) }
   end
 end
 
-abort "Usage: ./recordWalkthrough [--render-only]" unless ARGV.empty? || ARGV == ["--render-only"]
+time = case ARGV
+       when [] then "09:45"
+       when ["--render-only"] then nil
+       else
+         abort "Usage: ./recordWalkthrough [--time HH:MM | --render-only]" unless ARGV.size == 2 && ARGV.first == "--time"
+         ARGV.last
+       end
+if time
+  abort "Use a 24-hour time (HH:MM)." unless time.match?(/\A(?:[01]\d|2[0-3]):[0-5]\d\z/)
+  abort "Choose a time rounding to 00:30–23:45 to keep both examples on one day." unless (30..1425).cover?(rounded_minutes(time))
+  puts "Using a fixed clock at #{time}."
+end
 FileUtils.mkdir_p(CACHE)
 Dir.mktmpdir("timekeen-review") do |stage|
-  if ARGV.empty?
-    capture(stage)
+  if time
+    capture(stage, time)
     FileUtils.cp(Dir["#{stage}/*.{mov,json}"], CACHE)
   end
   Dir.chdir(CACHE) do

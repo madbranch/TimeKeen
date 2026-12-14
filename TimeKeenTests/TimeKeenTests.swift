@@ -147,6 +147,35 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testFixedWorkClockKeepsWatchUpdatesOrderedAndUsesTheRecordedWeek() async throws {
+        let fixed = FakeDateProvider(hour: 14, minute: 34)
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults,
+                                                  settings: userDefaults, dateProvider: fixed)
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        watch.apply(phone.update())
+        XCTAssertTrue(watch.enqueue(.clockIn(fixed.now)))
+        let reply = try await sendWatchRequest(.status, to: phone, queue: watch.queue)
+        watch.apply(reply.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        XCTAssertEqual(clock.clockInDuration, 4 * 60)
+        XCTAssertEqual(watch.progress(at: fixed.now)?.today, 4 * 60)
+
+        _ = try clock.perform(.clockOut, at: fixed.now).get()
+        watch.apply(phone.update())
+        watch.apply(reply.update)
+        XCTAssertEqual(watch.status?.isWorking, false)
+        XCTAssertEqual(watch.progress(at: fixed.now)?.worked, 15 * 60)
+        let saved = try XCTUnwrap(context.fetch(FetchDescriptor<TimeEntry>()).first)
+        XCTAssertEqual(saved.start, fixed.now - 4 * 60)
+        XCTAssertEqual(saved.end, fixed.now + 11 * 60)
+    }
+
+    @MainActor
     func testWatchProgressAfterPhoneAndWatchSessionsAndCorrection() async throws {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)

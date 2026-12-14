@@ -79,6 +79,11 @@ let watch = try await Footage("Start", screenScale: 2)
 let phone = try await Footage("Finish", screenScale: 3)
 let solo = try await Footage("Solo", screenScale: 3)
 
+// Older captures used the live system clock and have no override.
+let timeFile = URL(fileURLWithPath: "Time.json")
+let watchTime = FileManager.default.fileExists(atPath: timeFile.path)
+    ? try JSONDecoder().decode(String.self, from: Data(contentsOf: timeFile)) : nil
+
 let W = 1080
 let H = 1920
 let fps = 24
@@ -158,6 +163,19 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
     ctx.addPath(shape)
     ctx.clip()
     ctx.draw(screen, in: bounds)
+    // simctl status_bar only works on the phone. Cover the Watch system time
+    // within its 38-point status bar, leaving the recorded app content intact.
+    if onWatch, let watchTime {
+        ctx.setFillColor(NSColor.black.cgColor)
+        ctx.fill(CGRect(x: bounds.midX, y: bounds.maxY - 38 * scale, width: bounds.width / 2, height: 38 * scale))
+        let clock = NSAttributedString(string: watchTime, attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 15.5 * scale, weight: .medium),
+            .foregroundColor: white,
+        ])
+        clock.draw(at: CGPoint(x: bounds.maxX - 16 * scale - clock.size().width,
+                               y: bounds.maxY - 26 * scale - clock.size().height / 2))
+    }
+
     func smooth(_ t: Double) -> Double {
         let k = max(0, min(1, t))
         return k * k * (3 - 2 * k)

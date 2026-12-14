@@ -4,7 +4,7 @@ Time Keen helps people who work in several sessions a day meet a weekly hours ta
 
 No account or purchase is required. Apple Watch is optional. The attached walkthrough shows two independent examples on paired simulators, each starting with an empty week. The second example runs with the Watch switched off.
 
-Start either example with the clock stopped. The video uses the default 40-hour weekly target and 15-minute rounding. If you already have entries, note today’s total and row count first. Compare the times displayed on your devices.
+Start either example with the clock stopped. The recording uses a fixed demonstration time, the default 40-hour weekly target and 15-minute rounding. If you already have entries, note today’s total and row count first. Compare the times displayed on your devices.
 
 ## 0:00 – Start on Apple Watch and finish on iPhone
 
@@ -13,7 +13,7 @@ Start either example with the clock stopped. The video uses the default 40-hour 
 3. Tap Clock Out once on the iPhone. Both clocks should return to Clock In. Note the recorded end time.
 4. On iPhone, tap This week. Below the daily totals, find exactly one new row for today. Tap it and compare Start with the Watch start and End with the iPhone clock-out time.
 
-Time Keen counts one full interval when the rounded times coincide. For example, if both taps round to 22:30, the single entry runs from 22:30 to 22:45 and adds 0:15 (0.25 hours).
+Time Keen counts one full interval when the rounded times coincide. For example, if both taps round to 09:45, the single entry runs from 09:45 to 10:00 and adds 0:15 (0.25 hours).
 
 ## 0:26 – Use iPhone alone and correct a late start
 
@@ -21,4 +21,4 @@ Time Keen counts one full interval when the rounded times coincide. For example,
 2. Move the start back 30 minutes (or choose an earlier time that doesn’t overlap other work) and tap Save. Check that Today and This week update while the session is running.
 3. Tap Clock Out, then tap This week. Open the new row below the summary and confirm it uses the corrected start.
 
-The running clock shows elapsed minutes. Clock Out rounds the end time. For example, a corrected start of 22:00 and a rounded end of 22:30 leave 39 hours and 30 minutes in an otherwise empty week. The timesheet shows 0:30 under Duration and 0.50 under Decimal hours for the same work.
+The running clock shows elapsed minutes. Clock Out rounds the end time. For example, a corrected start of 09:15 and a rounded end of 09:45 leave 39 hours and 30 minutes in an otherwise empty week. The timesheet shows 0:30 under Duration and 0.50 under Decimal hours for the same work.

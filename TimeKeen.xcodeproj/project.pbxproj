@@ -64,6 +64,7 @@
 		77A100000000000000000118 /* TimeClockSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020A /* TimeClockSnapshot.swift */; };
 		77A100000000000000000119 /* WatchClockSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020B /* WatchClockSync.swift */; };
 		77A10000000000000000011A /* WatchClockSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A10000000000000000020B /* WatchClockSync.swift */; };
+		77E700000000000000000001 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D2C5A52C8C54D4004C145D /* DateProvider.swift */; };
 		77A10000000000000000011B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 66411CFA2C5134490050FDFB /* Localizable.xcstrings */; };
 		664113252CD646AB0065E014 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 664113242CD646AB0065E014 /* WidgetKit.framework */; };
 		664113272CD646AB0065E014 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 664113262CD646AB0065E014 /* SwiftUI.framework */; };
@@ -935,6 +936,7 @@
 				77A10000000000000000010A /* BreakEntryExtension.swift in Sources */,
 				77A10000000000000000010B /* CalendarExtension.swift in Sources */,
 				77A10000000000000000010C /* ClockInState.swift in Sources */,
+				77E700000000000000000001 /* DateProvider.swift in Sources */,
 				77A10000000000000000010D /* Formatting.swift in Sources */,
 				77A10000000000000000010E /* PayPeriodSchedule.swift in Sources */,
 				77A100000000000000000107 /* SharedData.swift in Sources */,

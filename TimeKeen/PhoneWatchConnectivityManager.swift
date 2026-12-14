@@ -9,15 +9,17 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     private let context: ModelContext
     private let userDefaults: UserDefaults
     private let settings: UserDefaults
+    private let dateProvider: DateProvider
     private var receipt: WatchClockReceipt?
     private var isReplaying = false
 
     init(clock: TimeClockManager, context: ModelContext, userDefaults: UserDefaults = .standard,
-         settings: UserDefaults = SharedData.userDefaults ?? .standard) {
+         settings: UserDefaults = SharedData.userDefaults ?? .standard, dateProvider: DateProvider = RealDateProvider()) {
         self.clock = clock
         self.context = context
         self.userDefaults = userDefaults
         self.settings = settings
+        self.dateProvider = dateProvider
         if let data = userDefaults.data(forKey: "WatchClockReceipt") {
             receipt = try? JSONDecoder().decode(WatchClockReceipt.self, from: data)
         }
@@ -31,7 +33,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    func update(at now: Date = .now) -> WatchClockUpdate {
+    func update(at now: Date? = nil) -> WatchClockUpdate {
         let snapshot = clock.snapshot
         let status: WatchClockUpdate.Status
         if snapshot.canClockOut, let start = snapshot.clockInDate {
@@ -46,8 +48,9 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         } else {
             status = .unavailable
         }
-        return WatchClockUpdate(status: status, capturedAt: now, receipt: receipt, revision: snapshot.revision,
-                                progress: progress(at: now, snapshot: snapshot))
+        // The mirror orders replies by capture time even when the work clock is frozen.
+        return WatchClockUpdate(status: status, capturedAt: .now, receipt: receipt, revision: snapshot.revision,
+                                progress: progress(at: now ?? dateProvider.now, snapshot: snapshot))
     }
 
     private func progress(at now: Date, snapshot: TimeClockSnapshot) -> WatchClockUpdate.Progress? {
@@ -99,7 +102,7 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         let result: Result<TimeClockMutationResult, TimeClockActionError>
         switch request {
         case .status:
-            clock.refresh(at: .now)
+            clock.refresh(at: dateProvider.now)
             return nil
         case .clockIn(let date):
             result = clock.perform(.clockIn, at: date)
@@ -131,11 +134,11 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     // successful tap, including a start whose matching stop couldn't be saved.
     private func replay(_ queue: WatchClockQueue) {
         isReplaying = true
-        clock.refresh(at: .now)
+        clock.refresh(at: dateProvider.now)
         receipt = process(queue)
         isReplaying = false
         userDefaults.set(try? JSONEncoder().encode(receipt), forKey: "WatchClockReceipt")
-        clock.refresh(at: .now)
+        clock.refresh(at: dateProvider.now)
         publish()
     }
 

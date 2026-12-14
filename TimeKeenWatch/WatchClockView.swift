@@ -2,6 +2,7 @@ import SwiftUI
 import WidgetKit
 
 struct WatchClockView: View {
+    @Environment(\.dateProvider) private var dateProvider
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showProgress = false
@@ -127,8 +128,8 @@ struct WatchClockView: View {
         VStack(spacing: 2) {
             ZStack { clockDetails }
             syncButton
-            TimelineView(.everyMinute) { context in
-                if let progress = clock.progress(at: context.date) {
+            TimelineView(.everyMinute) { _ in
+                if let progress = clock.progress(at: dateProvider.now) {
                     progressDetails(today: progress.today, worked: progress.worked, target: progress.target)
                 }
             }
@@ -218,8 +219,8 @@ struct WatchClockView: View {
         switch clock.status {
         case .working(let start, let deducted):
             VStack(spacing: 0) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let duration = max(0, start.distance(to: context.date) - deducted)
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let duration = max(0, start.distance(to: dateProvider.now) - deducted)
                     Text(Formatting.timeIntervalFormatter.string(from: duration) ?? "00:00")
                         .font(.system(needsSyncReview ? .headline : .title2, design: .rounded).weight(.bold))
                         .monospacedDigit()
@@ -252,7 +253,8 @@ struct WatchClockView: View {
         let busy = clock.isProcessing || confirmed
         return Button {
             guard !busy else { return }
-            clock.send(isWorking ? .clockOut(.now) : .clockIn(.now))
+            let now = dateProvider.now
+            clock.send(isWorking ? .clockOut(now) : .clockIn(now))
         } label: {
             // Reserve one line regardless of the spinner or checkmark size.
             Text("Clock In")

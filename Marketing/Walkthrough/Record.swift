@@ -72,8 +72,7 @@ final class Record: XCTestCase {
             let parts = try clock(start).split(separator: ":").compactMap { Int($0) }
             XCTAssertEqual(parts.count, 2)
             let earlier = parts[0] * 60 + parts[1] - 30
-            XCTAssertGreaterThanOrEqual(
-                earlier, 0, "Record away from midnight to keep both taps on the same day.")
+            XCTAssertGreaterThanOrEqual(earlier, 0)
             try tap(start, 30.2...32.85, radius: 24)
             let wheels = app.datePickers["ClockInDatePicker"].pickerWheels
             let minutes = wheels.element(boundBy: 2)
@@ -85,7 +84,7 @@ final class Record: XCTestCase {
                     x: frame.minX - 6, y: frame.midY - 23,
                     width: frame.width + 12, height: 46), radius: 15)
             if earlier / 60 != parts[0] {
-                wheels.element(boundBy: 1).adjust(toPickerWheelValue: String(earlier / 60))
+                wheels.element(boundBy: 1).adjust(toPickerWheelValue: String(format: "%02d", earlier / 60))
             }
             minutes.adjust(toPickerWheelValue: String(format: "%02d", earlier % 60))
             sleep(2)
@@ -111,10 +110,9 @@ final class Record: XCTestCase {
             XCTAssertEqual(entries.count, 1)
             let entry = entries.firstMatch
             XCTAssertTrue(entry.label.contains(start + " - " + endTime), entry.label)
-            // A quarter-hour boundary can pass while the picker is open.
-            let duration = String(entry.label.suffix(5))
-            XCTAssertTrue((solo ? ["00:30", "00:45"] : ["00:15"]).contains(duration), entry.label)
-            let decimal = duration == "00:15" ? "0.25" : (duration == "00:30" ? "0.50" : "0.75")
+            let duration = solo ? "00:30" : "00:15"
+            XCTAssertTrue(entry.label.hasSuffix(duration), entry.label)
+            let decimal = solo ? "0.50" : "0.25"
             let amount = app.staticTexts.matching(identifier: decimal).firstMatch
             let day = app.staticTexts.matching(identifier: String(duration.dropFirst())).firstMatch
             XCTAssertEqual(day.frame.midY, amount.frame.midY, accuracy: 2)
@@ -132,7 +130,7 @@ final class Record: XCTestCase {
                 solo ? 51.9...55 : 21.95...25.9,
                 CGRect(
                     x: row.minX - 12, y: details.minY - 20, width: row.width + 24,
-                    height: details.height + 40), radius: 29)
+                    height: details.height + 40), radius: 29, clock: endTime)
             sleep(3)
         }
     #endif

@@ -28,9 +28,11 @@ The [App Store text](AppStore.md) is available in English and French.
 
 Run `./recordWalkthrough` from the project root on macOS 26 or later with Xcode 27, the iOS and watchOS simulator runtimes, Ruby and the `xcodeproj` gem (included with Homebrew Fastlane). Run it separately from `./takeSnapshots`, which shuts down simulators.
 
-The script builds the current app, creates a temporary iPhone 17 and 46 mm Apple Watch Series 12 pair, and records both workflows in the [review notes](AppReview.md). It removes the temporary devices and replaces [TimeKeen-Walkthrough.mp4](TimeKeen-Walkthrough.mp4) after rendering. It uses the simulator clock, so record away from midnight to keep the 30-minute correction on the same day.
+The script builds the current app, creates a temporary iPhone 17 and 46 mm Apple Watch Series 12 pair, and records both workflows in the [review notes](AppReview.md). The iPhone status bar shows full cellular and Wi-Fi signal, matching the App Store screenshots. This only changes the indicators. The script removes the temporary devices and replaces [TimeKeen-Walkthrough.mp4](TimeKeen-Walkthrough.mp4) after rendering.
+
+Both apps use **09:45 on Wednesday, 11 September 2024** by default, so you can record at any time. Use `./recordWalkthrough --time 14:45` to choose another local time in 24-hour format. The app rounds taps to the nearest 15 minutes. Choose a time that rounds to 00:30 through 23:45 so the corrected start and the recorded work fit on the same day. Only debug builds on a simulator accept the clock override.
 
 - [Record.swift](Walkthrough/Record.swift) drives the apps, checks the saved entries and measures the position and timing of each highlight. If a control changes, update the corresponding UI test here.
-- [Render.swift](Walkthrough/Render.swift) draws the highlights and titles. Run `./recordWalkthrough --render-only` after styling changes to reuse the last successful capture in `~/Library/Developer/Xcode/DerivedData/TimeKeenWalkthrough`.
+- [Render.swift](Walkthrough/Render.swift) draws the highlights and titles. It also sets the Watch status bar to the recorded time because watchOS lacks the iPhone simulator’s status bar override. Run `./recordWalkthrough --render-only` after styling changes to reuse the last successful capture and its time in `~/Library/Developer/Xcode/DerivedData/TimeKeenWalkthrough`.
 
 Before submitting, watch the handoff at 0:08, check the single timesheet row, and confirm that the iPhone-only example begins at 0:26. No upload happens here.
