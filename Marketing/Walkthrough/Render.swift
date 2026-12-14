@@ -8,6 +8,7 @@ struct Cue: Decodable {
     let from, to, source: Double
     let x, y, width, height, radius: Double
     let tap: Bool
+    var caption: String?
     var anchor: Double { tap ? to : (from + to) / 2 }
 }
 
@@ -22,11 +23,17 @@ final class Footage {
     var frame: CGImage?
     let ci = CIContext(options: [.cacheIntermediates: false])
 
-    init(_ name: String, screenScale: Double) async throws {
+    init(_ name: String, screenScale: Double, tapCaptions: [String]) async throws {
         self.screenScale = screenScale
         let file = name + ".mov"
         let data = try Data(contentsOf: URL(fileURLWithPath: name + ".json"))
-        cues = try JSONDecoder().decode([Cue].self, from: data)
+        var markers = try JSONDecoder().decode([Cue].self, from: data)
+        // Only the opening taps need context. Let the UI explain the remaining steps.
+        var captions = tapCaptions.makeIterator()
+        for index in markers.indices where markers[index].tap {
+            markers[index].caption = captions.next()
+        }
+        cues = markers
         precondition(
             !cues.isEmpty
                 && zip(cues, cues.dropFirst()).allSatisfy {
@@ -75,9 +82,9 @@ final class Footage {
     }
 }
 
-let watch = try await Footage("Start", screenScale: 2)
-let phone = try await Footage("Finish", screenScale: 3)
-let solo = try await Footage("Solo", screenScale: 3)
+let watch = try await Footage("Start", screenScale: 2, tapCaptions: ["Start on Apple Watch"])
+let phone = try await Footage("Finish", screenScale: 3, tapCaptions: ["Finish on iPhone"])
+let solo = try await Footage("Solo", screenScale: 3, tapCaptions: ["Use iPhone alone", "Correct a late start"])
 
 // Older captures used the live system clock and have no override.
 let timeFile = URL(fileURLWithPath: "Time.json")
@@ -121,12 +128,11 @@ let duration = 55
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Footage) {
     let onWatch = clip === watch
-    let paired = clip !== solo
     let width = Double(screen.width) / clip.screenScale
     let height = Double(screen.height) / clip.screenScale
     let scale = min(832 / width, 1748 / height)
     let bounds = CGRect(
-        x: (Double(W) - width * scale) / 2, y: onWatch ? 405.0 : 42.0, width: width * scale,
+        x: (Double(W) - width * scale) / 2, y: (Double(H) - height * scale) / 2, width: width * scale,
         height: height * scale)
     let corner: Double = onWatch ? 175 : 112
     let shape = CGPath(roundedRect: bounds, cornerWidth: corner, cornerHeight: corner, transform: nil)
@@ -143,15 +149,6 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
     ctx.drawLinearGradient(
         gradient, start: CGPoint(x: 0, y: H), end: CGPoint(x: 680, y: 0),
         options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    let title =
-        onWatch
-        ? "Start on Apple Watch" : (paired ? "Finish on iPhone" : "iPhone only · Correct a late start")
-    let label = NSAttributedString(
-        string: title,
-        attributes: [
-            .font: NSFont.systemFont(ofSize: 52, weight: .semibold), .foregroundColor: white, .kern: -1.1,
-        ])
-    label.draw(at: CGPoint(x: (Double(W) - label.size().width) / 2, y: bounds.maxY + (onWatch ? 73.0 : 33.0)))
     ctx.saveGState()
     ctx.setShadow(
         offset: CGSize(width: 0, height: -8), blur: 30, color: NSColor.black.withAlphaComponent(0.4).cgColor)
@@ -175,14 +172,21 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
         clock.draw(at: CGPoint(x: bounds.maxX - 16 * scale - clock.size().width,
                                y: bounds.maxY - 26 * scale - clock.size().height / 2))
     }
+    ctx.restoreGState()
+    ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.18).cgColor)
+    ctx.setLineWidth(2)
+    ctx.addPath(shape)
+    ctx.strokePath()
 
     func smooth(_ t: Double) -> Double {
         let k = max(0, min(1, t))
         return k * k * (3 - 2 * k)
     }
     let shade = color(0x03162a)
+    let edge = color(0xffce64)
     if let cue = clip.cues.first(where: { $0.from <= time && time < $0.to }) {
-        let intensity = smooth((time - cue.from) / 0.30) * smooth((cue.to - time) / (cue.tap ? 0.19 : 0.3))
+        let fadeIn = cue.caption == nil ? 0.30 : 0.18
+        let intensity = smooth((time - cue.from) / fadeIn) * smooth((cue.to - time) / (cue.tap ? 0.19 : 0.3))
         let down = cue.tap ? smooth((time - cue.to + 0.38) / 0.23) : 0
         let inset = down * 5
         var rect = CGRect(
@@ -196,11 +200,10 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
         rect = rect.insetBy(dx: inset, dy: inset)
         let radius = min(cue.radius * scale - inset, rect.height / 2)
         let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
-        ctx.saveGState()
         let base = onWatch ? 0.0 : 0.10
         let dim = onWatch ? 0.25 : 0.17
         ctx.setFillColor(shade.withAlphaComponent(base + (dim - base) * intensity).cgColor)
-        ctx.addRect(bounds)
+        ctx.addPath(shape)
         ctx.addPath(path)
         ctx.fillPath(using: .evenOdd)
         ctx.setFillColor(shade.withAlphaComponent(base * (1 - intensity)).cgColor)
@@ -208,6 +211,9 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
         ctx.fillPath()
         ctx.setAlpha(intensity)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.saveGState()
+        ctx.addPath(shape)
+        ctx.clip()
         let glow = color(0xffba43)
         ctx.setShadow(offset: .zero, blur: 26, color: glow.cgColor)
         ctx.setLineWidth(9)
@@ -216,20 +222,29 @@ func render(_ buf: CVPixelBuffer, _ screen: CGImage, _ time: Double, _ clip: Foo
         ctx.strokePath()
         ctx.setShadow(offset: .zero, blur: 11, color: glow.cgColor)
         ctx.setLineWidth(5 + down * 2)
-        ctx.setStrokeColor(color(0xffce64).cgColor)
+        ctx.setStrokeColor(edge.cgColor)
         ctx.addPath(path)
         ctx.strokePath()
-        ctx.endTransparencyLayer()
         ctx.restoreGState()
+        if let caption = cue.caption {
+            // Attach the caption to the glow, even at the bottom edge of the Watch.
+            let label = NSAttributedString(string: caption, attributes: [
+                .font: NSFont.systemFont(ofSize: 46, weight: .semibold), .foregroundColor: shade,
+            ])
+            let size = label.size()
+            let tab = CGRect(x: rect.midX - size.width / 2 - 24, y: rect.minY - size.height - 14,
+                             width: size.width + 48, height: size.height + 16)
+            ctx.setFillColor(edge.cgColor)
+            ctx.addPath(CGPath(roundedRect: tab, cornerWidth: 18, cornerHeight: 18, transform: nil))
+            ctx.fillPath()
+            label.draw(at: CGPoint(x: tab.midX - size.width / 2, y: tab.midY - size.height / 2))
+        }
+        ctx.endTransparencyLayer()
     } else if !onWatch {
         ctx.setFillColor(shade.withAlphaComponent(0.10).cgColor)
-        ctx.fill(bounds)
+        ctx.addPath(shape)
+        ctx.fillPath()
     }
-    ctx.restoreGState()
-    ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.18).cgColor)
-    ctx.setLineWidth(2)
-    ctx.addPath(shape)
-    ctx.strokePath()
     NSGraphicsContext.current = nil
     CVPixelBufferUnlockBaseAddress(buf, [])
 }
