@@ -75,7 +75,7 @@ One-tap clocking is still under evaluation during everyday use.
 ### 6. Prepare for App Review
 
 - [x] Update the [website](docs/index.html), [store copy](Marketing/AppStore.md) and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation. Include Watch screenshots of the clock and the Modular complication. [Refresh the screenshots](Marketing/README.md) with `./takeSnapshots`.
-- [ ] Record a short walkthrough and write reproducible review notes for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow.
+- [x] Record a short [walkthrough](Marketing/TimeKeen-Walkthrough.mp4) and write reproducible [review notes](Marketing/AppReview.md) for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow. [Refresh the video](Marketing/README.md#refresh-the-app-review-walkthrough) with `./recordWalkthrough`.
 - [ ] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries.
 - [ ] Resubmit the existing app and record the review outcome here.
 

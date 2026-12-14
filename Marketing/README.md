@@ -23,3 +23,14 @@ Use test simulators without personal information. The iPhone test resets Time Ke
 To capture another installed iPhone, use `ENABLE_FRAMEIT=0 ./takeSnapshots --phone-only "iPhone 18 Pro Max"`. The first requested device supplies the website images. The default command uses iPhone 17, which has a matching Frameit template.
 
 The [App Store text](AppStore.md) is available in English and French.
+
+## Refresh the App Review walkthrough
+
+Run `./recordWalkthrough` from the project root on macOS 26 or later with Xcode 27, the iOS and watchOS simulator runtimes, Ruby and the `xcodeproj` gem (included with Homebrew Fastlane). Run it separately from `./takeSnapshots`, which shuts down simulators.
+
+The script builds the current app, creates a temporary iPhone 17 and 46 mm Apple Watch Series 12 pair, and records both workflows in the [review notes](AppReview.md). It removes the temporary devices and replaces [TimeKeen-Walkthrough.mp4](TimeKeen-Walkthrough.mp4) after rendering. It uses the simulator clock, so record away from midnight to keep the 30-minute correction on the same day.
+
+- [Record.swift](Walkthrough/Record.swift) drives the apps, checks the saved entries and measures the position and timing of each highlight. If a control changes, update the corresponding UI test here.
+- [Render.swift](Walkthrough/Render.swift) draws the highlights and titles. Run `./recordWalkthrough --render-only` after styling changes to reuse the last successful capture in `~/Library/Developer/Xcode/DerivedData/TimeKeenWalkthrough`.
+
+Before submitting, watch the handoff at 0:08, check the single timesheet row, and confirm that the iPhone-only example begins at 0:26. No upload happens here.

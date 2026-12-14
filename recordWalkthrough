@@ -1,0 +1,156 @@
+#!/usr/bin/env ruby
+# See Marketing/README.md. Only simulators created here are modified.
+require "fileutils"
+require "json"
+require "open3"
+require "tmpdir"
+
+Dir.chdir(__dir__)
+$stdout.sync = true
+SOURCE = File.expand_path("Marketing/Walkthrough")
+CACHE = File.expand_path("~/Library/Developer/Xcode/DerivedData/TimeKeenWalkthrough")
+OUTPUT = File.expand_path("Marketing/TimeKeen-Walkthrough.mp4")
+PHONE = "com.timekeen.TimeKeen"
+WATCH = "#{PHONE}.watchkitapp"
+
+def run(*args)
+  abort "Failed: #{args.join(' ')}" unless system(*args)
+end
+
+def sim(*args)
+  out, status = Open3.capture2("xcrun", "simctl", *args)
+  abort "Failed: simctl #{args.join(' ')}" unless status.success?
+  out.strip
+end
+
+def runtime(platform)
+  available = JSON.parse(sim("list", "runtimes", "-j")).fetch("runtimes")
+  match = available.select do |r|
+    r["isAvailable"] && r["identifier"].match?(/\.#{platform}-[\d-]+$/)
+  end.max_by { |r| r["version"].split(".").map(&:to_i) }
+  abort "Install a #{platform} simulator runtime." unless match
+  match.fetch("identifier")
+end
+
+# Keep the two standalone UI runners out of the app project and its test plan.
+def build_runners(devices)
+  begin
+    require "xcodeproj"
+  rescue LoadError
+    # Homebrew Fastlane installs its gems in a private directory.
+    gems = Dir["/{opt/homebrew,usr/local}/opt/fastlane/libexec"].first
+    abort "Install the xcodeproj gem or Homebrew Fastlane." unless gems
+    Gem.use_paths(Gem.dir, Gem.path + [gems])
+    require "xcodeproj"
+  end
+  project = Xcodeproj::Project.new("Capture.xcodeproj")
+  file = project.main_group.new_file("#{SOURCE}/Record.swift")
+  devices.each_key do |name|
+    target = project.new_target(:ui_test_bundle, name, name == "Watch" ? :watchos : :ios, "26.0")
+    target.add_file_references([file])
+    target.build_configurations.each do |config|
+      config.build_settings.merge!("GENERATE_INFOPLIST_FILE" => "YES", "SWIFT_VERSION" => "5.0",
+        "TARGETED_DEVICE_FAMILY" => name == "Watch" ? "4" : "1",
+        "PRODUCT_BUNDLE_IDENTIFIER" => "com.timekeen.capture.#{name}")
+    end
+    scheme = Xcodeproj::XCScheme.new
+    scheme.add_build_target(target, false)
+    scheme.add_test_target(target)
+    scheme.save_as(project.path, name)
+  end
+  project.save
+  devices.each { |name, id| run(*runner(name, id), "-quiet", "build-for-testing") }
+end
+
+def runner(name, id)
+  platform = name == "Watch" ? "watchOS" : "iOS"
+  ["xcodebuild", "-project", "Capture.xcodeproj", "-scheme", name, "-jobs", "2",
+   "-destination", "platform=#{platform} Simulator,id=#{id}", "-derivedDataPath", "#{CACHE}/#{name}",
+   "-parallel-testing-enabled", "NO"]
+end
+
+def launch(id, bundle)
+  sim("launch", "--terminate-running-process", id, bundle, "-AppleLanguages", "(en)",
+      "-AppleLocale", "en_GB", "-AppleICUForce24HourTime", "YES")
+end
+
+def record(name, id, scene)
+  puts "Recording #{scene}…"
+  # Date in the XCTest runner uses the host clock. Anchor it to the first video
+  # frame, not to xcodebuild startup, which can vary by tens of seconds.
+  markers = []
+  Open3.popen2e("xcrun", "simctl", "io", id, "recordVideo", "--codec=h264",
+                "--mask=ignored", "#{scene}.mov") do |_, io, recorder|
+    begin
+      abort "Could not start #{scene}" unless io.each_line.find { |line| line.include?("Recording started") }
+      started = Time.now.to_f
+      log, status = Open3.capture2e(*runner(name, id), "-only-testing:#{name}/Record/test#{scene}",
+                                    "test-without-building")
+      abort log unless status.success?
+      log.each_line.grep(/^WALKTHROUGH /).each do |line|
+        marker = JSON.parse(line.delete_prefix("WALKTHROUGH "))
+        marker["source"] -= started
+        markers << marker
+      end
+      abort "No recorded actions in #{scene}" if markers.empty?
+    ensure
+      Process.kill("INT", recorder.pid) if recorder.alive?
+      io.read
+    end
+    abort "Failed to save #{scene}" unless recorder.value.success?
+  end
+  File.write("#{scene}.json", JSON.pretty_generate(markers))
+  markers
+end
+
+def capture(stage)
+  products = "#{CACHE}/App/Build/Products"
+  phone_app = "#{products}/Debug-iphonesimulator/TimeKeen.app"
+  phone = sim("create", "Time Keen Review Phone", "iPhone 17", runtime("iOS"))
+  begin
+    watch = sim("create", "Time Keen Review Watch",
+                "com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm", runtime("watchOS"))
+    sim("pair", watch, phone)
+    puts "Building Time Keen and the walkthrough tests…"
+    run("xcodebuild", "-quiet", "-project", "TimeKeen.xcodeproj", "-scheme", "TimeKeen",
+        "-destination", "platform=iOS Simulator,id=#{phone}", "-derivedDataPath", "#{CACHE}/App",
+        "-configuration", "Debug", "-jobs", "2", "ONLY_ACTIVE_ARCH=YES", "build")
+    Dir.chdir(stage) { build_runners("Phone" => phone, "Watch" => watch) }
+    puts "Starting the temporary iPhone and Watch…"
+    [phone, watch].each { |id| sim("bootstatus", id, "-b") }
+    puts "Installing Time Keen…"
+    sim("install", phone, phone_app)
+    sim("install", watch, "#{products}/Debug-watchsimulator/TimeKeenWatch.app")
+    launch(phone, PHONE)
+    launch(watch, WATCH)
+    Dir.chdir(stage) do
+      start = record("Watch", watch, "Start")
+      finish = record("Phone", phone, "Finish")
+      abort "Watch and iPhone start times differ" unless start.last.fetch("clock") == finish.first.fetch("clock")
+      sim("shutdown", watch)
+      sim("uninstall", phone, PHONE)
+      sim("install", phone, phone_app)
+      launch(phone, PHONE)
+      record("Phone", phone, "Solo")
+    end
+  ensure
+    [watch, phone].compact.each { |id| system("xcrun", "simctl", "delete", id) }
+  end
+end
+
+abort "Usage: ./recordWalkthrough [--render-only]" unless ARGV.empty? || ARGV == ["--render-only"]
+FileUtils.mkdir_p(CACHE)
+Dir.mktmpdir("timekeen-review") do |stage|
+  if ARGV.empty?
+    capture(stage)
+    FileUtils.cp(Dir["#{stage}/*.{mov,json}"], CACHE)
+  end
+  Dir.chdir(CACHE) do
+    abort "Run ./recordWalkthrough first." unless File.exist?("Solo.json")
+    puts "Rendering the walkthrough…"
+    run("xcrun", "swiftc", "-O", "#{SOURCE}/Render.swift", "-o", "#{stage}/render")
+    run("#{stage}/render", "#{stage}/walkthrough.mp4")
+    FileUtils.install("#{stage}/walkthrough.mp4", OUTPUT, mode: 0644)
+  end
+end
+puts OUTPUT
