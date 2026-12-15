@@ -84,7 +84,7 @@ final class Footage {
 
 let watch = try await Footage("Start", screenScale: 2, tapCaptions: ["Start on Apple Watch"])
 let phone = try await Footage("Finish", screenScale: 3, tapCaptions: ["Finish on iPhone"])
-let solo = try await Footage("Solo", screenScale: 3, tapCaptions: ["Use iPhone alone", "Correct a late start"])
+let solo = try await Footage("Solo", screenScale: 3, tapCaptions: ["Use iPhone alone", "Confirm the earlier start"])
 
 // Older captures used the live system clock and have no override.
 let timeFile = URL(fileURLWithPath: "Time.json")

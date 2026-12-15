@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import WidgetKit
 
-/// The clock and timesheet share one snapshot and one guard against double taps.
+/// The clock and timesheet share a snapshot. Each picker can confirm its revision only once.
 @MainActor
 @Observable
 final class TimeClockManager {
@@ -39,17 +39,23 @@ final class TimeClockManager {
         snapshot = service.loadSnapshot(now: date)
     }
 
-    func handle(_ action: WorkAction, at date: Date, tap: ContinuousClock.Instant = .now) {
-        // Measure taps independently of the selected time and the rounding interval.
-        if let lastTap, tap - lastTap < .milliseconds(600) { return }
-
-        switch perform(action, at: date) {
-        case .success:
-            lastTap = tap
-            error = nil
-        case let .failure(failure):
-            error = failure
+    func timeChoice(for action: WorkAction, now: Date) -> ClockTimeChoice? {
+        refresh(at: now)
+        guard action == .clockIn ? snapshot.canClockIn : snapshot.canClockOut else {
+            error = .staleControl
+            return nil
         }
+        return ClockTimeChoice(now: now, start: snapshot.clockInDate, revision: snapshot.revision,
+                               minuteInterval: service.minuteInterval)
+    }
+
+    func confirm(_ choice: ClockTimeChoice, at date: Date, now: Date) throws {
+        refresh(at: now)
+        guard snapshot.revision == choice.revision, snapshot.clockInDate == choice.start else {
+            throw TimeClockActionError.sessionChanged
+        }
+        _ = try perform(choice.start == nil ? .clockIn : .clockOut, at: date, confirmedAt: now).get()
+        lastTap = .now
     }
 
     // Revalidate the exact action and transition shown by the system. A newer
@@ -70,23 +76,23 @@ final class TimeClockManager {
     }
 
     // Watch requests and shortcuts specify an action, independent of local button taps.
-    func perform(_ action: WorkAction, at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
-        let result = apply(action, at: date)
+    func perform(_ action: WorkAction, at date: Date, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
+        let result = apply(action, at: date, confirmedAt: confirmedAt)
         if case .success = result { reloadControl() }
         return result
     }
 
-    private func apply(_ action: WorkAction, at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
+    private func apply(_ action: WorkAction, at date: Date, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
         let result = switch action {
-        case .clockIn: service.clockIn(at: date)
-        case .clockOut: service.clockOut(at: date)
+        case .clockIn: service.clockIn(at: date, confirmedAt: confirmedAt)
+        case .clockOut: service.clockOut(at: date, confirmedAt: confirmedAt)
         }
         switch result {
         case .success(let mutation):
             snapshot = mutation.snapshot
             didChange?()
         case .failure:
-            refresh(at: date)
+            refresh(at: confirmedAt ?? date)
         }
         return result
     }

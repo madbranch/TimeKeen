@@ -95,9 +95,7 @@ struct PayPeriodDetails: View {
     }
 
     private func currentRunningRow(start: Date) -> some View {
-        Button {
-            clock.handle(.clockOut, at: dateProvider.now)
-        } label: {
+        ClockActionButton(action: .clockOut) {
             CurrentRunningRow(start: start, duration: clock.clockInDuration)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())

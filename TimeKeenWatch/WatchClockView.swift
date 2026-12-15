@@ -5,6 +5,7 @@ struct WatchClockView: View {
     @Environment(\.dateProvider) private var dateProvider
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var choice: ClockTimeChoice?
     @State private var showProgress = false
     @State private var showingPending = false
     @State private var confirmingDiscard = false
@@ -58,6 +59,12 @@ struct WatchClockView: View {
         .scenePadding(.horizontal)
         .padding(.bottom, 8)
         .ignoresSafeArea(edges: .bottom)
+        .sheet(item: $choice) { choice in
+            WatchTimePicker(choice: choice) { selection in
+                self.choice = nil
+                clock.confirm(choice, at: selection, now: dateProvider.now)
+            }
+        }
         .sheet(isPresented: $showingPending) {
             NavigationStack {
                 List {
@@ -204,9 +211,9 @@ struct WatchClockView: View {
     private func taps(_ actions: [WatchClockRequest]) -> some View {
         ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
             switch action {
-            case .clockIn(let start):
+            case .clockIn(let start, _):
                 Text("Clocked in at \(Formatting.startEndWithDateFormatter.string(from: start))")
-            case .clockOut(let end):
+            case .clockOut(let end, _):
                 Text("Clocked out at \(Formatting.startEndWithDateFormatter.string(from: end))")
             case .status:
                 EmptyView()
@@ -253,8 +260,7 @@ struct WatchClockView: View {
         let busy = clock.isProcessing || confirmed
         return Button {
             guard !busy else { return }
-            let now = dateProvider.now
-            clock.send(isWorking ? .clockOut(now) : .clockIn(now))
+            choice = clock.timeChoice(now: dateProvider.now)
         } label: {
             // Reserve one line regardless of the spinner or checkmark size.
             Text("Clock In")
@@ -287,5 +293,50 @@ struct WatchClockView: View {
         .animation(animation, value: loading)
         .animation(animation, value: confirmed)
         .animation(animation, value: isWorking)
+    }
+}
+
+private struct WatchTimePicker: View {
+    @Environment(\.dismiss) private var dismiss
+    let choice: ClockTimeChoice
+    let confirm: (Date) -> Void
+    @State private var offset = 0
+
+    var body: some View {
+        let isStart = choice.start == nil
+        let step = TimeInterval(choice.minuteInterval * 60)
+        let day = 24 * 60 / choice.minuteInterval
+        let first = choice.earliestEnd.map { Int($0.timeIntervalSince(choice.suggested) / step) } ?? -day
+        let selection = choice.suggested + Double(offset) * step
+        NavigationStack {
+            VStack(spacing: 4) {
+                Picker(isStart ? "Start Time" : "End Time", selection: $offset) {
+                    ForEach(max(-day, first)...day, id: \.self) { index in
+                        Text(choice.suggested + Double(index) * step, style: .time)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.wheel)
+                .accessibilityIdentifier("ClockTimePicker")
+
+                Button(isStart ? "Clock In" : "Clock Out") { confirm(selection) }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("ConfirmClockButton")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .scenePadding(.horizontal)
+            .padding(.bottom, 8)
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle(selection.formatted(.dateTime.month().day()))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", role: .cancel) { dismiss() }
+                }
+            }
+        }
     }
 }

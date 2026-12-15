@@ -21,7 +21,7 @@ You can also ask “Hey Siri, am I clocked in with Time Keen?” See [Using Siri
 
 ## What’s next
 
-The redesign focuses on one-tap clocking from iPhone and Apple Watch, plus a weekly target so you can see how many hours you have left or how far you’ve gone over.
+On iPhone and Apple Watch, tap Clock In or Clock Out to see the rounded time. Choose an earlier or later time if needed, then confirm. The clock changes status immediately, even if you picked a future time.
 
 See the [development plan](PLAN.md) for product decisions and progress.
 

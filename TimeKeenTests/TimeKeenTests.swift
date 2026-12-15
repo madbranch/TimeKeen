@@ -46,6 +46,86 @@ final class TimeKeenTests: XCTestCase {
         }
     }
 
+    func testPickerSuggestsTheRecordedBoundaryIncludingShortAndFutureSessions() {
+        let midnight = makeDate(hour: 0, minute: 0)
+        for minutes in [1, 5, 10, 15] {
+            let step = TimeInterval(minutes * 60)
+            let midpoint = midnight - step / 2
+            func suggestion(_ now: Date, after start: Date? = nil) -> Date {
+                ClockTimeChoice(now: now, start: start, revision: nil, minuteInterval: minutes).suggested
+            }
+            XCTAssertEqual(suggestion(midpoint - 1), midnight - step)
+            XCTAssertEqual(suggestion(midpoint), midnight)
+            XCTAssertEqual(suggestion(midpoint, after: midnight), midnight + step)
+            XCTAssertEqual(suggestion(midpoint, after: midnight + step), midnight + 2 * step)
+            XCTAssertEqual(suggestion(midpoint, after: midnight - step - 1), midnight)
+        }
+    }
+
+    @MainActor
+    func testConfirmationRecordsChosenTimesImmediatelyAndRejectsAStalePicker() throws {
+        var saved: [TimeEntry] = []
+        let clock = TimeClockManager(service: makeService { saved.append($0) })
+        let now = makeDate(hour: 9, minute: 41)
+        let future = makeDate(hour: 10, minute: 15)
+        let start = try XCTUnwrap(clock.timeChoice(for: .clockIn, now: now))
+        XCTAssertTrue(clock.snapshot.canClockIn)
+        XCTAssertNil(clock.snapshot.lastTap)
+        try clock.confirm(start, at: future, now: now)
+        XCTAssertTrue(clock.snapshot.canClockOut)
+        XCTAssertEqual(clock.clockInDuration, 0)
+        XCTAssertEqual(clock.snapshot.clockInDate, future)
+        XCTAssertEqual(clock.snapshot.lastTap, now)
+        let stop = try XCTUnwrap(clock.timeChoice(for: .clockOut, now: now))
+        XCTAssertThrowsError(try clock.confirm(stop, at: future, now: now + 1))
+        XCTAssertTrue(saved.isEmpty)
+        try clock.confirm(stop, at: stop.suggested, now: now + 2)
+        XCTAssertTrue(clock.snapshot.canClockIn)
+        XCTAssertEqual(saved.first?.end, future + 900)
+        XCTAssertEqual(clock.snapshot.lastTap, now + 2)
+        XCTAssertThrowsError(try clock.confirm(start, at: future, now: now + 3)) {
+            XCTAssertEqual($0 as? TimeClockActionError, .sessionChanged)
+        }
+        XCTAssertEqual(saved.count, 1)
+    }
+
+    @MainActor
+    func testOfflineWatchKeepsConfirmedTimesAcrossRestartAndRoundingChange() async throws {
+        let container = try openStore(makeStoreURL())
+        let context = container.mainContext
+        let clock = TimeClockManager(service: makeService { entry in
+            try context.transaction { context.insert(entry) }
+        })
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context,
+                                                  userDefaults: userDefaults, settings: userDefaults)
+        userDefaults.minuteInterval = 5
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 5)
+        let end = makeDate(hour: 10, minute: 10)
+        watch.apply(phone.update(at: start))
+        XCTAssertEqual(watch.minuteInterval, 5)
+        let clockIn = WatchClockRequest.clockIn(start, confirmedAt: start + 1200)
+        let clockOut = WatchClockRequest.clockOut(end, confirmedAt: end - 600)
+        XCTAssertTrue(watch.enqueue(clockIn))
+        XCTAssertEqual(watch.status, .working(start: start, deducted: 0))
+        XCTAssertTrue(watch.enqueue(clockOut))
+        watch = WatchClockMirror(userDefaults: userDefaults)
+        XCTAssertEqual(watch.status, .clockedOut(end: end))
+        XCTAssertEqual(watch.queue.actions, [clockIn, clockOut])
+        userDefaults.minuteInterval = 15
+        watch.apply(phone.update(at: end))
+        XCTAssertEqual(watch.progress(at: end)?.today, 65 * 60)
+        let batch = watch.queue
+        let reply = try await sendWatchRequest(.status, to: phone, queue: batch)
+        watch.apply(reply.update)
+        XCTAssertTrue(watch.queue.actions.isEmpty)
+        _ = try await sendWatchRequest(.status, to: phone, queue: batch)
+        XCTAssertEqual(clock.snapshot.lastTap, end - 600)
+        let entries = try context.fetch(FetchDescriptor<TimeEntry>())
+        XCTAssertEqual(entries.map(\.start), [start])
+        XCTAssertEqual(entries.map(\.end), [end])
+    }
+
     func testClockInFailsWhenAlreadyClockedIn() {
         userDefaults.clockInState = .clockedInWorking
         userDefaults.clockInDate = makeDate(hour: 9, minute: 0)
@@ -85,19 +165,17 @@ final class TimeKeenTests: XCTestCase {
         var entries = [TimeEntry]()
         let manager = TimeClockManager(service: makeService { entries.append($0) })
         let now = makeDate(hour: 9, minute: 8)
-        let firstTap = ContinuousClock.now
-
-        manager.handle(.clockIn, at: now, tap: firstTap)
+        let start = try XCTUnwrap(manager.timeChoice(for: .clockIn, now: now))
+        try manager.confirm(start, at: start.suggested, now: now)
         userDefaults.notes = "Review"
-        manager.handle(.clockIn, at: now, tap: firstTap + .milliseconds(50))
-        manager.handle(.clockOut, at: now, tap: firstTap + .milliseconds(150))
+        XCTAssertThrowsError(try manager.confirm(start, at: start.suggested, now: now))
         XCTAssertTrue(manager.snapshot.canClockOut)
         XCTAssertTrue(entries.isEmpty)
 
-        let stopTap = firstTap + .seconds(2)
-        manager.handle(.clockOut, at: now, tap: stopTap)
-        manager.handle(.clockOut, at: now, tap: stopTap + .milliseconds(50))
-        manager.handle(.clockIn, at: now, tap: stopTap + .milliseconds(150))
+        let stop = try XCTUnwrap(manager.timeChoice(for: .clockOut, now: now))
+        try manager.confirm(stop, at: stop.suggested, now: now)
+        XCTAssertThrowsError(try manager.confirm(stop, at: stop.suggested, now: now))
+        XCTAssertThrowsError(try manager.confirm(start, at: start.suggested, now: now))
         XCTAssertTrue(manager.snapshot.canClockIn)
         XCTAssertNil(manager.error)
         XCTAssertEqual(entries.count, 1)
@@ -616,7 +694,9 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertEqual(duplicate.outcome, .failed(TimeClockActionError.alreadyClockedIn.localizedDescription))
 
         userDefaults.notes = "Planning"
-        clock.handle(.clockOut, at: makeDate(hour: 12, minute: 2))
+        let now = makeDate(hour: 12, minute: 2)
+        let choice = try XCTUnwrap(clock.timeChoice(for: .clockOut, now: now))
+        try clock.confirm(choice, at: choice.suggested, now: now)
         let entries = try ModelContext(container).fetch(FetchDescriptor<TimeEntry>())
         XCTAssertEqual(entries.count, 1)
         let entry = try XCTUnwrap(entries.first)
@@ -644,7 +724,8 @@ final class TimeKeenTests: XCTestCase {
         defer { clock.didChange = nil }
 
         let tap = makeDate(hour: 9, minute: 12)
-        clock.handle(.clockIn, at: tap)
+        let choice = try XCTUnwrap(clock.timeChoice(for: .clockIn, now: tap))
+        try clock.confirm(choice, at: choice.suggested, now: tap)
         let original = makeDate(hour: 9, minute: 15)
         XCTAssertEqual(watch.status, .working(start: original, deducted: 0))
         let start = makeDate(hour: 9, minute: 0)
@@ -705,7 +786,8 @@ final class TimeKeenTests: XCTestCase {
         let clock = TimeClockManager(service: makeService { _ in throw CocoaError(.fileWriteUnknown) })
         let phone = PhoneWatchConnectivityManager(clock: clock, context: container.mainContext)
         let start = makeDate(hour: 9, minute: 0)
-        clock.handle(.clockIn, at: start)
+        let choice = try XCTUnwrap(clock.timeChoice(for: .clockIn, now: start))
+        try clock.confirm(choice, at: choice.suggested, now: start)
         let reply = try await sendWatchRequest(.clockOut(makeDate(hour: 10, minute: 0)), to: phone)
         XCTAssertEqual(reply.outcome, .failed(TimeClockActionError.persistenceUnavailable.localizedDescription))
         XCTAssertEqual(reply.update.status, .working(start: start, deducted: 0))

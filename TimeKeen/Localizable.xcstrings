@@ -227,6 +227,16 @@
         }
       }
     },
+    "Clock In at %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer à %@"
+          }
+        }
+      }
+    },
     "Clock In" : {
       "comment" : "Quick action title for clocking in",
       "localizations" : {
@@ -248,13 +258,13 @@
         }
       }
     },
-    "Clock in now" : {
+    "Choose start time" : {
       "comment" : "Quick action sub-title for clocking in",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commencer à travailler maintenant"
+            "value" : "Choisir l’heure de début"
           }
         }
       }
@@ -275,6 +285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commence à travailler pour enregistrer tes heures."
+          }
+        }
+      }
+    },
+    "Clock Out at %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter à %@"
           }
         }
       }
@@ -300,13 +320,13 @@
         }
       }
     },
-    "Clock out now" : {
+    "Choose end time" : {
       "comment" : "Quick action sub-title for clocking out",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter de travailler maintenant"
+            "value" : "Choisir l’heure de fin"
           }
         }
       }
@@ -557,6 +577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Temps écoulé"
+          }
+        }
+      }
+    },
+    "End Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure de fin"
           }
         }
       }

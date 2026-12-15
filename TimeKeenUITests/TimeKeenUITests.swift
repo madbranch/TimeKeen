@@ -11,12 +11,14 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(phrase.waitForExistence(timeout: 5))
         let clockInPhrase = phrase.label
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.buttons["ClockOutButton"].isHittable)
         XCTAssertTrue(phrase.waitForExistence(timeout: 5))
         XCTAssertNotEqual(phrase.label, clockInPhrase)
         app.buttons["xmark"].tap()
         XCTAssertTrue(phrase.waitForNonExistence(timeout: 5))
         app.buttons["ClockOutButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.buttons["ClockInButton"].isHittable)
         XCTAssertFalse(phrase.exists)
         app.terminate()
@@ -41,6 +43,7 @@ final class TimeKeenUITests: XCTestCase {
             XCTAssertTrue(start.isHittable)
             let position = start.frame.midY
             start.tap()
+            app.buttons["ConfirmClockButton"].tap()
             XCTAssertEqual(stop.label, french ? "Arrêter" : "Clock Out")
             XCTAssertTrue(stop.isHittable)
             XCTAssertEqual(stop.frame.midY, position, accuracy: 1)
@@ -49,6 +52,7 @@ final class TimeKeenUITests: XCTestCase {
             app.buttons["EditStartButton"].tap()
             app.buttons[french ? "Annuler" : "Cancel"].tap()
             stop.tap()
+            app.buttons["ConfirmClockButton"].tap()
             XCTAssertTrue(start.waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["EditEndButton"].exists)
             app.buttons["OnTheClockViewButton"].tap()
@@ -70,6 +74,7 @@ final class TimeKeenUITests: XCTestCase {
         app.launch()
 
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         let notes = app.textFields["Notes"]
         notes.tap()
         notes.typeText("Planning\n")
@@ -99,6 +104,7 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.buttons["EditStartButton"].label.contains("9:15"))
         XCTAssertEqual(notes.value as? String, "Planning")
         clockOut.tap()
+        app.buttons["ConfirmClockButton"].tap()
         app.buttons["OnTheClockViewButton"].tap()
         XCTAssertTrue(app.staticTexts["18.50"].waitForExistence(timeout: 5))
         app.buttons.matching(identifier: "TimeEntryLink").firstMatch.tap()
@@ -144,6 +150,7 @@ final class TimeKeenUITests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(week.label.contains("39 hours, 45 minutes left"), week.label)
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.buttons["ClockOutButton"].isHittable)
         XCTAssertFalse(app.buttons["SetWeeklyTargetButton"].exists)
         XCTAssertTrue(week.label.contains("0 minutes of 39 hours, 45 minutes"), week.label)
@@ -158,6 +165,7 @@ final class TimeKeenUITests: XCTestCase {
         let week = app.buttons["OnTheClockViewButton"]
         XCTAssertTrue(week.label.contains("Target reached"), week.label)
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(week.label.contains("18 hours of 18 hours"), week.label)
 
         // At 09:41 the rounded start is still in the future. Correct it to
@@ -167,6 +175,7 @@ final class TimeKeenUITests: XCTestCase {
         app.buttons["SaveStartButton"].tap()
         XCTAssertTrue(week.label.contains("11 minutes over target"), week.label)
         app.buttons["ClockOutButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.buttons["ClockInButton"].waitForExistence(timeout: 5))
         XCTAssertTrue(week.label.contains("15 minutes over target"), week.label)
     }
@@ -248,11 +257,14 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ta feuille de temps couvre la période du lundi au dimanche."].waitForExistence(timeout: 5))
         app.buttons["Terminer"].tap()
         clockIn.tap()
+        XCTAssertTrue(app.buttons["ConfirmClockButton"].label.contains("Commencer à"))
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertEqual(app.buttons["ClockOutButton"].label, "Arrêter")
         app.buttons["EditStartButton"].tap()
         XCTAssertTrue(app.navigationBars["Modifier l’heure de début"].exists)
         app.buttons["Annuler"].tap()
         app.buttons["ClockOutButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         let editEnd = app.buttons["EditEndButton"]
         XCTAssertTrue(editEnd.waitForExistence(timeout: 5))
         XCTAssertTrue(editEnd.label.contains("Arrêté à"))
@@ -269,7 +281,36 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Début"].exists)
     }
 
-    func testOneTapClockingAndShortSession() {
+    func testChooseEarlierTimesBeforeSavingAndCancelWithoutChangingTheClock() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
+        app.launch()
+        let confirm = app.buttons["ConfirmClockButton"]
+        let clockIn = app.buttons["ClockInButton"]
+        let clockOut = app.buttons["ClockOutButton"]
+        clockIn.tap()
+        XCTAssertTrue(confirm.label.contains("9:45"))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(clockIn.isHittable)
+        clockIn.tap()
+        app.datePickers["ClockInDatePicker"].pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
+        XCTAssertTrue(confirm.label.contains("9:15"))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["EditStartButton"].label.contains("9:15"))
+        clockOut.tap()
+        XCTAssertTrue(confirm.label.contains("9:45"))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(clockOut.isHittable)
+        clockOut.tap()
+        app.datePickers["ClockOutDatePicker"].pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "30")
+        XCTAssertTrue(confirm.label.contains("9:30"))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["EditEndButton"].label.contains("9:30"))
+        XCTAssertEqual(app.descendants(matching: .any)["TodayTotal"].value as? String, "1 hour, 15 minutes")
+    }
+
+    func testConfirmRoundedFutureStartAndShortSession() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "enable-testing"]
@@ -277,13 +318,18 @@ final class TimeKeenUITests: XCTestCase {
 
         let clockIn = app.buttons["ClockInButton"]
         clockIn.tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.staticTexts["ClockInDurationText"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers["ClockInDatePicker"].exists)
         XCTAssertFalse(app.buttons["StartBreakButton"].exists)
         XCTAssertFalse(app.buttons["EndBreakButton"].exists)
 
-        // The test clock stays at 09:41. Both taps round to 09:45.
-        app.buttons["ClockOutButton"].doubleTap()
+        // At 09:41 the 09:45 start already counts as clocked in.
+        XCTAssertTrue(app.buttons["EditStartButton"].label.contains("9:45"))
+        app.buttons["ClockOutButton"].tap()
+        let confirm = app.buttons["ConfirmClockButton"]
+        XCTAssertTrue(confirm.label.contains("10:00"))
+        confirm.doubleTap()
         XCTAssertTrue(clockIn.waitForExistence(timeout: 5))
         app.buttons["OnTheClockViewButton"].tap()
         let entries = app.buttons.matching(identifier: "TimeEntryLink")
@@ -306,6 +352,7 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertEqual(today.value as? String, "1 hour")
         let clockInY = app.buttons["ClockInButton"].frame.midY
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertEqual(app.buttons["ClockOutButton"].frame.midY, clockInY, accuracy: 1)
         app.buttons["EditStartButton"].tap()
         app.datePickers["ClockInDatePicker"].pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
@@ -315,6 +362,7 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(week.label.contains("21 hours, 34 minutes left"), week.label)
         XCTAssertTrue(app.staticTexts["ClockInDurationText"].label.contains("26 minutes"))
         app.buttons["ClockOutButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
 
         let editEnd = app.buttons["EditEndButton"]
         XCTAssertTrue(editEnd.waitForExistence(timeout: 5))
@@ -354,6 +402,7 @@ final class TimeKeenUITests: XCTestCase {
         app.launch()
 
         app.buttons["ClockInButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         app.buttons["EditStartButton"].tap()
         let picker = app.datePickers["ClockInDatePicker"]
         picker.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
@@ -364,6 +413,7 @@ final class TimeKeenUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["18:26"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["18.43"].exists)
         app.buttons["CurrentClockedInRow"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(app.staticTexts["18.50"].waitForExistence(timeout: 5))
 
         let entries = app.buttons.matching(identifier: "TimeEntryLink")

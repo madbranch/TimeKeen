@@ -24,9 +24,8 @@ final class TimeKeenUISnapshots: XCTestCase {
 
         // The sample day already includes 07:15–08:15. Start a second session at 09:15.
         clockIn.tap()
-        app.buttons["EditStartButton"].tap()
         app.datePickers["ClockInDatePicker"].pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "15")
-        app.buttons["SaveStartButton"].tap()
+        app.buttons["ConfirmClockButton"].tap()
         let clockOut = app.buttons["ClockOutButton"]
         XCTAssertTrue(clockOut.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["ClockInDurationText"].exists)
@@ -34,6 +33,7 @@ final class TimeKeenUISnapshots: XCTestCase {
         snapshot("02ClockedIn")
 
         clockOut.tap()
+        app.buttons["ConfirmClockButton"].tap()
         XCTAssertTrue(clockIn.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["EditEndButton"].exists)
         snapshot("03ClockedOut")

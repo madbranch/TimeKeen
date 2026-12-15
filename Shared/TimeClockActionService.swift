@@ -72,9 +72,9 @@ struct TimeClockMutationResult {
 protocol TimeClockActionHandling {
     func loadSnapshot(now: Date) -> TimeClockSnapshot
     func roundedDate(for date: Date) -> Date
-    func clockIn(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError>
+    func clockIn(at date: Date, confirmedAt: Date?) -> Result<TimeClockMutationResult, TimeClockActionError>
     func clockInNow(now: Date) -> Result<TimeClockMutationResult, TimeClockActionError>
-    func clockOut(at date: Date, notes: String?) -> Result<TimeClockMutationResult, TimeClockActionError>
+    func clockOut(at date: Date, notes: String?, confirmedAt: Date?) -> Result<TimeClockMutationResult, TimeClockActionError>
     func clockOutNow(now: Date, notes: String?) -> Result<TimeClockMutationResult, TimeClockActionError>
 }
 
@@ -140,9 +140,10 @@ final class TimeClockActionService: TimeClockActionHandling {
         }
     }
 
+    var minuteInterval: Int { userDefaults?.minuteInterval ?? 15 }
+
     func roundedDate(for date: Date) -> Date {
-        let minuteInterval = userDefaults?.minuteInterval ?? 15
-        return calendar.getRoundedDate(minuteInterval: minuteInterval, from: date)
+        calendar.getRoundedDate(minuteInterval: minuteInterval, from: date)
     }
 
     // Edits change the recorded hours but keep the identity and original
@@ -153,7 +154,9 @@ final class TimeClockActionService: TimeClockActionHandling {
         defaults.clockInState = state
     }
 
-    func clockIn(at date: Date) -> Result<TimeClockMutationResult, TimeClockActionError> {
+    // Picker confirmations carry an exact work time and a separate tap time.
+    // Raw taps from controls, shortcuts and older Watch builds still need rounding.
+    func clockIn(at date: Date, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
         guard let userDefaults else {
             return .failure(.unavailable)
         }
@@ -162,19 +165,19 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .failure(.alreadyClockedIn)
         }
 
-        let clockInDate = roundedDate(for: date)
+        let clockInDate = confirmedAt == nil ? roundedDate(for: date) : date
         userDefaults.notes = ""
         userDefaults.breaks = nil
         userDefaults.breakStart = nil
         userDefaults.lastClockOutID = nil
-        userDefaults.actualClockInDate = date
+        userDefaults.actualClockInDate = min(date, confirmedAt ?? date)
         userDefaults.clockInDate = clockInDate
-        recordTransition(.clockedInWorking, at: date, in: userDefaults)
+        recordTransition(.clockedInWorking, at: confirmedAt ?? date, in: userDefaults)
         reloadWidgets()
 
         return .success(TimeClockMutationResult(
             effectiveDate: clockInDate,
-            snapshot: loadSnapshot(now: date)
+            snapshot: loadSnapshot(now: confirmedAt ?? date)
         ))
     }
 
@@ -188,8 +191,7 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .failure(.sessionChanged)
         }
         let start = roundedDate(for: date)
-        guard start <= roundedDate(for: now),
-              (userDefaults.breaks ?? []).allSatisfy({ start <= $0.start }) else {
+        guard (userDefaults.breaks ?? []).allSatisfy({ start <= $0.start }) else {
             return .failure(.invalidClockInDate)
         }
         if start != original {
@@ -200,7 +202,7 @@ final class TimeClockActionService: TimeClockActionHandling {
         return .success(())
     }
 
-    func clockOut(at date: Date, notes: String? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
+    func clockOut(at date: Date, notes: String? = nil, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
         guard let userDefaults else {
             return .failure(.unavailable)
         }
@@ -217,9 +219,11 @@ final class TimeClockActionService: TimeClockActionHandling {
             return .failure(.persistenceUnavailable)
         }
 
-        let clockOutDate = calendar.roundedClockOut(at: date, start: clockInDate, minuteInterval: userDefaults.minuteInterval)
+        let clockOutDate = confirmedAt == nil
+            ? calendar.roundedClockOut(at: date, start: clockInDate, minuteInterval: userDefaults.minuteInterval)
+            : date
         guard clockOutDate > clockInDate,
-              date >= (userDefaults.actualClockInDate ?? date) else {
+              confirmedAt != nil || date >= (userDefaults.actualClockInDate ?? date) else {
             return .failure(.invalidClockOutDate)
         }
 
@@ -242,7 +246,7 @@ final class TimeClockActionService: TimeClockActionHandling {
         // Remember the saved session, even if its dates were backdated
         // or another entry has the same rounded end.
         userDefaults.lastClockOutID = timeEntry.persistentModelID
-        recordTransition(.clockedOut, at: date, in: userDefaults)
+        recordTransition(.clockedOut, at: confirmedAt ?? date, in: userDefaults)
         userDefaults.clockInDate = nil
         userDefaults.actualClockInDate = nil
         userDefaults.notes = nil

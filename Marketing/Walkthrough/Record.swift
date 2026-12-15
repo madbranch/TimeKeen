@@ -38,7 +38,9 @@ final class Record: XCTestCase {
             // The weekly goal arrives from iPhone. Don't start with an offline placeholder.
             XCTAssertTrue(app.staticTexts["Week"].waitForExistence(timeout: 30))
             sleep(3)
-            try tap(app.buttons["Clock In"], 0.4...3.2, radius: 30)
+            try tap(app.buttons["Clock In"], 0.4...2.35, radius: 30)
+            sleep(2)
+            try tap(app.buttons["ConfirmClockButton"], 3.15...4.95, radius: 30)
             XCTAssertTrue(app.buttons["Clock Out"].waitForExistence(timeout: 15))
             XCTAssertTrue(app.buttons["1 pending"].waitForNonExistence(timeout: 30))
             sleep(2)
@@ -68,18 +70,17 @@ final class Record: XCTestCase {
             sleep(4)
             try tap(app.buttons["ClockInButton"], 26.6...29.45, radius: 36)
             sleep(3)
-            let start = app.buttons["EditStartButton"]
-            let parts = try clock(start).split(separator: ":").compactMap { Int($0) }
+            let confirm = app.buttons["ConfirmClockButton"]
+            let parts = try clock(confirm).split(separator: ":").compactMap { Int($0) }
             XCTAssertEqual(parts.count, 2)
             let earlier = parts[0] * 60 + parts[1] - 30
             XCTAssertGreaterThanOrEqual(earlier, 0)
-            try tap(start, 30.2...32.85, radius: 24)
             let wheels = app.datePickers["ClockInDatePicker"].pickerWheels
             let minutes = wheels.element(boundBy: 2)
             sleep(2)
             let frame = wheels.element(boundBy: 0).frame.union(minutes.frame)
             try cue(
-                33.6...36.4,
+                30.4...35.3,
                 CGRect(
                     x: frame.minX - 6, y: frame.midY - 23,
                     width: frame.width + 12, height: 46), radius: 15)
@@ -88,7 +89,7 @@ final class Record: XCTestCase {
             }
             minutes.adjust(toPickerWheelValue: String(format: "%02d", earlier % 60))
             sleep(2)
-            try tap(app.buttons["SaveStartButton"], 36.48...37.74, radius: 22)
+            try tap(confirm, 35.6...37.74, radius: 36)
             sleep(1)
             let total = app.descendants(matching: .any)["TodayTotal"]
             try cue(38.4...39.9, total.frame.insetBy(dx: -16, dy: -10), radius: 26)
@@ -98,13 +99,15 @@ final class Record: XCTestCase {
 
         private func finish(solo: Bool) throws {
             let start = try clock(app.buttons["EditStartButton"])
-            try tap(app.buttons["ClockOutButton"], solo ? 40...41.5 : 10...11.44, radius: 36)
+            try tap(app.buttons["ClockOutButton"], solo ? 40...41.15 : 10...11.14, radius: 36)
+            sleep(2)
+            try tap(app.buttons["ConfirmClockButton"], solo ? 41.8...43.1 : 11.7...12.9, radius: 36)
             sleep(2)
             let end = app.buttons["EditEndButton"]
             let endTime = try clock(end)
-            if !solo { try cue(12.25...13.9, end.frame.insetBy(dx: -12, dy: 0)) }
+            if !solo { try cue(13.45...14.5, end.frame.insetBy(dx: -12, dy: 0)) }
             sleep(2)
-            try tap(app.buttons["OnTheClockViewButton"], solo ? 42.2...45.86 : 14...15.95)
+            try tap(app.buttons["OnTheClockViewButton"], solo ? 43.7...45.86 : 14.6...16.1)
             sleep(2)
             let entries = app.buttons.matching(identifier: "TimeEntryLink")
             XCTAssertEqual(entries.count, 1)

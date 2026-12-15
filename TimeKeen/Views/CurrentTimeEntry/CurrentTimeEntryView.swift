@@ -50,9 +50,7 @@ struct CurrentTimeEntryView: View {
                     .submitLabel(.done)
             }
 
-            Button {
-                clock.handle(working ? .clockOut : .clockIn, at: dateProvider.now)
-            } label: {
+            ClockActionButton(action: working ? .clockOut : .clockIn) {
                 if working {
                     Label("Clock Out", systemImage: "stop.fill")
                 } else {

@@ -30,3 +30,31 @@ extension DateInterval {
         }
     }
 }
+
+// Freeze the suggestion and the session it belongs to while the picker is open.
+struct ClockTimeChoice: Identifiable {
+    let id = UUID()
+    let revision: UUID?
+    let start: Date?
+    let minuteInterval: Int
+    let earliestEnd: Date?
+    let suggested: Date
+
+    init(now: Date, start: Date?, revision: UUID?, minuteInterval: Int, calendar: Calendar = .current) {
+        self.revision = revision
+        self.start = start
+        self.minuteInterval = minuteInterval
+        let rounded = calendar.getRoundedDate(minuteInterval: minuteInterval, from: now)
+        // A future start or a change in rounding can put "now" before the
+        // first selectable end. Never offer a time the clock would change.
+        if let start {
+            let boundary = calendar.getRoundedDate(minuteInterval: minuteInterval, from: start)
+            let first = boundary > start ? boundary : boundary + TimeInterval(minuteInterval * 60)
+            earliestEnd = first
+            suggested = max(rounded, first)
+        } else {
+            earliestEnd = nil
+            suggested = rounded
+        }
+    }
+}

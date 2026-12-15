@@ -3,14 +3,19 @@ import Foundation
 // Keep the original Watch clock-out message compatible during paired upgrades.
 enum WatchClockRequest: Codable, Equatable, Sendable {
     case status
-    case clockIn(Date)
-    case clockOut(Date)
+    // Older queues contain only the raw tap. New queues keep the user's
+    // selection even if rounding settings change before the phone reconnects.
+    case clockIn(Date, confirmedAt: Date? = nil)
+    case clockOut(Date, confirmedAt: Date? = nil)
 
     var message: [String: Any] {
         switch self {
-        case .status: ["action": "status"]
-        case .clockIn(let date): ["action": "clockIn", "timestamp": date.timeIntervalSince1970]
-        case .clockOut(let date): ["action": "clockOut", "timestamp": date.timeIntervalSince1970]
+        case .status: return ["action": "status"]
+        case .clockIn(let date, let tap), .clockOut(let date, let tap):
+            var message: [String: Any] = ["timestamp": date.timeIntervalSince1970]
+            if case .clockIn = self { message["action"] = "clockIn" } else { message["action"] = "clockOut" }
+            if let tap { message["confirmedAt"] = tap.timeIntervalSince1970 }
+            return message
         }
     }
 
@@ -22,9 +27,14 @@ enum WatchClockRequest: Codable, Equatable, Sendable {
         }
         guard let timestamp = message["timestamp"] as? TimeInterval, timestamp.isFinite else { return nil }
         let date = Date(timeIntervalSince1970: timestamp)
+        var tap: Date?
+        if let value = message["confirmedAt"] {
+            guard let seconds = value as? TimeInterval, seconds.isFinite else { return nil }
+            tap = Date(timeIntervalSince1970: seconds)
+        }
         switch action {
-        case "clockIn": self = .clockIn(date)
-        case "clockOut": self = .clockOut(date)
+        case "clockIn": self = .clockIn(date, confirmedAt: tap)
+        case "clockOut": self = .clockOut(date, confirmedAt: tap)
         default: return nil
         }
     }
@@ -163,12 +173,15 @@ struct WatchClockMirror {
     private(set) var queue: WatchClockQueue
     private(set) var conflicts: [WatchClockRequest] = []
 
-    // Show the actual tap until the phone supplies the configured rounded time.
+    var minuteInterval: Int { latest?.progress?.minuteInterval ?? 15 }
+    var revision: UUID? { latest?.revision }
+
+    // Show the selected time immediately, even when offline.
     // A phone refresh alone must never undo work still waiting on the Watch.
     var status: WatchClockUpdate.Status? {
         switch queue.actions.last {
-        case .clockIn(let start): .working(start: start, deducted: 0)
-        case .clockOut(let end): .clockedOut(end: end)
+        case .clockIn(let start, _): .working(start: start, deducted: 0)
+        case .clockOut(let end, _): .clockedOut(end: end)
         default: latest?.status
         }
     }
@@ -198,12 +211,13 @@ struct WatchClockMirror {
         // reflected in the same update's saved hours or running start.
         for action in queue.actions {
             switch action {
-            case .clockIn(let date):
-                start = calendar.getRoundedDate(minuteInterval: progress.minuteInterval, from: date)
+            case .clockIn(let date, let tap):
+                start = tap != nil ? date : calendar.getRoundedDate(minuteInterval: progress.minuteInterval, from: date)
                 breaks = []
-            case .clockOut(let date):
+            case .clockOut(let date, let tap):
                 guard let from = start else { continue }
-                includeSession(until: calendar.roundedClockOut(at: date, start: from, minuteInterval: progress.minuteInterval))
+                let end = tap != nil ? date : calendar.roundedClockOut(at: date, start: from, minuteInterval: progress.minuteInterval)
+                includeSession(until: end)
                 start = nil
             case .status:
                 break

@@ -138,7 +138,24 @@ final class WatchClockClient: NSObject, WCSessionDelegate {
         mirror.discardConflicts()
     }
 
-    func send(_ request: WatchClockRequest) {
+    func timeChoice(now: Date) -> ClockTimeChoice? {
+        guard !isProcessing, let status, status.isWorking != nil else { return nil }
+        var start: Date?
+        if case .working(let date, _) = status { start = date }
+        return ClockTimeChoice(now: now, start: start, revision: mirror.revision,
+                               minuteInterval: mirror.minuteInterval)
+    }
+
+    func confirm(_ choice: ClockTimeChoice, at date: Date, now: Date) {
+        guard let current = timeChoice(now: now), current.revision == choice.revision,
+              current.start == choice.start else {
+            errorMessage = TimeClockActionError.sessionChanged.localizedDescription
+            return
+        }
+        send(choice.start == nil ? .clockIn(date, confirmedAt: now) : .clockOut(date, confirmedAt: now))
+    }
+
+    private func send(_ request: WatchClockRequest) {
         guard !isProcessing, let previous = status else { return }
         if let lastTap, ContinuousClock.now - lastTap < .milliseconds(600) { return }
         guard mirror.enqueue(request) else {

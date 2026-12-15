@@ -18,6 +18,7 @@ struct ContentView: View {
     @Environment(TimeClockManager.self) private var clock
     @Environment(\.dateProvider) private var dateProvider
     @Environment(\.calendar) private var calendar
+    @State private var quickChoice: ClockTimeChoice?
     @State private var isEditingSettings = false
     @State private var payPeriod: ClosedRange<Date>?
     @State private var now = Date.now
@@ -79,7 +80,10 @@ struct ContentView: View {
         .onChange(of: quickActionProvider.quickAction, initial: true) { _, action in
             guard let action else { return }
             quickActionProvider.quickAction = nil
-            clock.handle(action, at: dateProvider.now)
+            quickChoice = clock.timeChoice(for: action, now: dateProvider.now)
+        }
+        .sheet(item: $quickChoice) { choice in
+            ClockTimePicker(choice: choice)
         }
         .onAppear {
             UIDatePicker.appearance().minuteInterval = minuteInterval

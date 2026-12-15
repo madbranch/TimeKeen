@@ -16,6 +16,7 @@ Resume any **In progress** task first. Otherwise, take the first unchecked task 
 - **The day can have many sessions.** Show the accumulated time for today and the week. Keep the current session visible without making it the only measure of progress.
 - **Group hours by the dates covered by each timesheet.** Someone who submits a weekly timesheet and gets paid every two weeks needs only the weekly schedule. Leave the employer’s payroll schedule out of setup.
 - **Keep weekly progress aligned with the timesheet.** Choose the timesheet frequency, start of the work week and weekly target together. A Monday start includes Sunday. The target applies to each week even when a timesheet covers several weeks.
+- **Choose a time before clocking in or out on iPhone and Apple Watch.** Open a picker with the proposed recorded time selected. Allow earlier and later times. Only confirmation changes the clock. Record a future time immediately and switch status when confirmed.
 - **Keep rounding configurable.** The usual workflow uses the nearest 15 minutes. If the start and end round to the same time, count one full interval.
 - **Use the iPhone to manage sessions and review the week.** Let people correct a late tap directly on the phone’s clock screen without a deadline. Keep older sessions editable in the timesheet.
 - **Make the Watch a primary way to clock in and out.** A full session should be possible with the phone put away or out of reach. Keep one prominent action visible alongside the current status. Daily and weekly progress come second.
@@ -29,12 +30,11 @@ The phases below are a proposed order for the redesign. Each checkbox describes 
 
 ### 1. Simplify the clock and protect existing hours
 
-One-tap clocking is still under evaluation during everyday use.
-
 - [x] Add regression tests in [TimeKeenTests](TimeKeenTests/TimeKeenTests.swift) for two ways of recording the same day. Working 08:00–12:00 and 13:00–17:00 should give the same eight hours as an older 08:00–17:00 entry with a one-hour break.
 - [x] Handle upgrades from the old break model. Test completed entries and an update during a break. Preserve notes and totals across relaunches and exports without counting time away as work.
 - [x] Remove break actions and wording from the app, quick actions, widget, and timesheet editor. Update English and French strings, sample data and screenshot tests.
-- [x] Make clocking a single tap and let people adjust the running start or most recent clock-out time from the clock screen. Test late corrections, rapid taps and a short session whose start and end round to the same time. Use the same rounding behaviour across entry points.
+- [x] Let people adjust the running start or most recent clock-out time from the clock screen. Test late corrections, rapid taps and a short session whose start and end round to the same time. Use the same rounding behaviour across entry points.
+- [x] Replace one-tap clocking in both apps with a time picker and confirmation. Verify earlier and future choices, cancellation, rounding, short sessions and offline Watch sync.
 
 ### 2. Clock in and out from Apple Watch
 
@@ -43,7 +43,7 @@ One-tap clocking is still under evaluation during everyday use.
 - [x] Show the Time Keen icon in the Watch app list and add a small circular complication to the Modular face. Draw a ring while clocked in and open the clock when tapped.
 - [x] Give haptic and visual confirmation when Clock In or Clock Out succeeds. Keep the Watch button in place and show loading and confirmation inside it as the clock details crossfade. Verify both actions on a physical Watch and make sure a failed tap never signals success.
 - [x] Start and finish a session from Modular with the paired iPhone locked and nearby. Verify the ring appears and clears, the iPhone saves one matching session, and changes made on the iPhone reach the face while the Watch app is in the background.
-- [x] Clock in and out while the iPhone is unreachable. Keep the original tap times across Watch app restarts, show what is waiting to sync and send the actions automatically on reconnection. Verify the saved session uses the configured rounding.
+- [x] Clock in and out while the iPhone is unreachable. Keep confirmed times across Watch app restarts, show what is waiting to sync and send the actions automatically on reconnection. Verify the picker uses the last synced rounding setting and the phone saves the confirmed times.
 - [x] Test retries, delayed messages and conflicting taps on both devices. Verify a lost reply cannot duplicate a session and a delayed clock-out cannot end a newer session. Surface unresolved conflicts without silently dropping work.
 
 ### 3. Show the working week
@@ -75,7 +75,7 @@ One-tap clocking is still under evaluation during everyday use.
 ### 6. Prepare for App Review
 
 - [x] Update the [website](docs/index.html), [store copy](Marketing/AppStore.md) and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation. Include Watch screenshots of the clock and the Modular complication. [Refresh the screenshots](Marketing/README.md) with `./takeSnapshots`.
-- [x] Record a short [walkthrough](Marketing/TimeKeen-Walkthrough.mp4) and write reproducible [review notes](Marketing/AppReview.md) for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow. Keep captions next to the highlighted controls. [Refresh the video](Marketing/README.md#refresh-the-app-review-walkthrough) with `./recordWalkthrough`. The iPhone shows full signal and both devices default to 09:45. Use `--time HH:MM` to change the time.
+- [ ] Record a short [walkthrough](Marketing/TimeKeen-Walkthrough.mp4) and write reproducible [review notes](Marketing/AppReview.md) for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow. Keep captions next to the highlighted controls. [Refresh the video](Marketing/README.md#refresh-the-app-review-walkthrough) with `./recordWalkthrough`. The iPhone shows full signal and both devices default to 09:45. Use `--time HH:MM` to change the time. **In progress** The script and review notes include the new pickers. Re-record the video and check both confirmations before submission.
 - [ ] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries.
 - [ ] Resubmit the existing app and record the review outcome here.
 

@@ -27,3 +27,87 @@ struct TimeClockButton: ButtonStyle {
             .saturation(isEnabled ? 1 : 0)
     }
 }
+
+struct ClockActionButton<Label: View>: View {
+    @Environment(TimeClockManager.self) private var clock
+    @Environment(\.dateProvider) private var dateProvider
+    @State private var choice: ClockTimeChoice?
+
+    let action: WorkAction
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button {
+            choice = clock.timeChoice(for: action, now: dateProvider.now)
+        } label: {
+            label()
+        }
+        .sheet(item: $choice) { choice in
+            ClockTimePicker(choice: choice)
+        }
+    }
+}
+
+struct ClockTimePicker: View {
+    @Environment(TimeClockManager.self) private var clock
+    @Environment(\.dateProvider) private var dateProvider
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: Date
+    @State private var error: TimeClockActionError?
+    let choice: ClockTimeChoice
+
+    init(choice: ClockTimeChoice) {
+        self.choice = choice
+        _selection = State(initialValue: choice.suggested)
+    }
+
+    var body: some View {
+        let isStart = choice.start == nil
+        let time = Formatting.startEndFormatter.string(from: selection)
+        NavigationStack {
+            VStack(spacing: 8) {
+                IntervalDatePicker(selection: $selection, minuteInterval: choice.minuteInterval,
+                                   minimumDate: choice.earliestEnd,
+                                   displayedComponents: [.date, .hourAndMinute], style: .wheels)
+                    .accessibilityIdentifier(isStart ? "ClockInDatePicker" : "ClockOutDatePicker")
+                    .frame(maxHeight: .infinity)
+                Button {
+                    do {
+                        try clock.confirm(choice, at: selection, now: dateProvider.now)
+                        dismiss()
+                    } catch {
+                        self.error = error as? TimeClockActionError ?? .unavailable
+                    }
+                } label: {
+                    if isStart {
+                        Text("Clock In at \(time)")
+                    } else {
+                        Text("Clock Out at \(time)")
+                    }
+                }
+                .buttonStyle(TimeClockButton())
+                .accessibilityIdentifier("ConfirmClockButton")
+                .padding(.horizontal, 22)
+                .padding(.bottom, 12)
+            }
+            .navigationTitle(isStart ? "Start Time" : "End Time")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", role: .cancel) { dismiss() }
+                }
+            }
+            .alert("Clock Error", isPresented: Binding(
+                get: { error != nil },
+                set: { if !$0 { error = nil } }
+            )) {
+                Button("OK", role: .cancel) {
+                    if error == .sessionChanged { dismiss() }
+                }
+            } message: {
+                Text(error?.localizedDescription ?? "")
+            }
+        }
+        .presentationDetents([.height(382), .large])
+    }
+}

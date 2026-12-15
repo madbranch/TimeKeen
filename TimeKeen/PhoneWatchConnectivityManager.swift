@@ -104,10 +104,10 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
         case .status:
             clock.refresh(at: dateProvider.now)
             return nil
-        case .clockIn(let date):
-            result = clock.perform(.clockIn, at: date)
-        case .clockOut(let date):
-            result = clock.perform(.clockOut, at: date)
+        case .clockIn(let date, let tap):
+            result = clock.perform(.clockIn, at: date, confirmedAt: tap)
+        case .clockOut(let date, let tap):
+            result = clock.perform(.clockOut, at: date, confirmedAt: tap)
         }
         if case .failure(let error) = result {
             return error
@@ -120,8 +120,8 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     private func performLegacyRequest(_ request: WatchClockRequest) -> TimeClockActionError? {
         if let lastTap = clock.snapshot.lastTap {
             switch request {
-            case .clockIn(let date) where clock.snapshot.canClockIn && date <= lastTap,
-                 .clockOut(let date) where clock.snapshot.canClockOut && date < lastTap:
+            case .clockIn(let date, let tap) where clock.snapshot.canClockIn && (tap ?? date) <= lastTap,
+                 .clockOut(let date, let tap) where clock.snapshot.canClockOut && (tap ?? date) < lastTap:
                 return .sessionChanged
             default:
                 break
@@ -168,8 +168,8 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
             // A first launch offline can start work without a phone update.
             // Never infer the target of a stop from its timestamp alone.
             guard expected == nil, progress.count == queue.offset, clock.snapshot.canClockIn,
-                  case .clockIn(let date) = queue.actions.first,
-                  let lastTap = clock.snapshot.lastTap, date > lastTap else { return conflict() }
+                  case .clockIn(let date, let tap) = queue.actions.first,
+                  let lastTap = clock.snapshot.lastTap, (tap ?? date) > lastTap else { return conflict() }
         }
         for action in queue.actions.dropFirst(progress.count - queue.offset) {
             if let error = perform(action) {

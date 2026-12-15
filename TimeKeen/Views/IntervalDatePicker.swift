@@ -8,10 +8,10 @@ struct IntervalDatePicker: UIViewRepresentable {
     let displayedComponents: DatePickerComponents
     private let preferredDatePickerStyle: UIDatePickerStyle
     
-    init(selection: Binding<Date>, minuteInterval: Int, displayedComponents: DatePickerComponents, style preferredDatePickerStyle: UIDatePickerStyle? = nil ) {
+    init(selection: Binding<Date>, minuteInterval: Int, minimumDate: Date? = nil, displayedComponents: DatePickerComponents, style preferredDatePickerStyle: UIDatePickerStyle? = nil ) {
         _selection = selection
         self.minuteInterval = minuteInterval
-        minimumDate = nil
+        self.minimumDate = minimumDate
         maximumDate = nil
         self.displayedComponents = displayedComponents
         self.preferredDatePickerStyle = preferredDatePickerStyle ?? .automatic

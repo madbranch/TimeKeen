@@ -97,13 +97,13 @@ struct TimeKeenApp: App {
     static let clockInQuickAction =
     UIApplicationShortcutItem(type: WorkAction.clockIn.rawValue,
                               localizedTitle: NSLocalizedString("Clock In", comment: "Quick action title for clocking in"),
-                              localizedSubtitle: NSLocalizedString("Clock in now", comment: "Quick action sub-title for clocking in"),
+                              localizedSubtitle: NSLocalizedString("Choose start time", comment: "Quick action sub-title for clocking in"),
                               icon: UIApplicationShortcutIcon(systemImageName: "arrowshape.turn.up.backward.badge.clock.fill.rtl"))
     
     static let clockOutQuickAction =
     UIApplicationShortcutItem(type: WorkAction.clockOut.rawValue,
                               localizedTitle: NSLocalizedString("Clock Out", comment: "Quick action title for clocking out"),
-                              localizedSubtitle: NSLocalizedString("Clock out now", comment: "Quick action sub-title for clocking out"),
+                              localizedSubtitle: NSLocalizedString("Choose end time", comment: "Quick action sub-title for clocking out"),
                               icon: UIApplicationShortcutIcon(systemImageName: "arrowshape.turn.up.backward.badge.clock.fill"))
     
     func updateQuickActions() {
