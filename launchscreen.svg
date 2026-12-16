@@ -1,18 +1,15 @@
-<svg width="300px" height="300px" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
     <defs>
-        <linearGradient id="grad1" x1="0%" x2="0%" y1="0%" y2="100%">
-            <stop offset="0%" stop-color="#1f7ea1" />
-            <stop offset="100%" stop-color="#6ff7e8" />
-        </linearGradient>
-
-        <mask id="helmet">
-            <path d="M857 512 A395 395 180 1 0 67 512 v112 A222.5 222.5 180 1 0 512 624 v-112 Z" fill="white" />
-            <path d="M760 400 V512 H957 Z" fill="white" />
-            <rect id="clockNeedleLong2" width="64" height="269" x="257.5" y="355" fill="black" transform="rotate(45 289.5 624)" rx="32" />
-            <rect id="clockNeedleShort2" width="64" height="191" x="257.5" y="433" fill="black" transform="rotate(303.75 289.5 624)" rx="32" />
-            <circle id="clockCenter2" cx="289.5" cy="624" r="64" fill="black" />
+        <mask id="clock">
+            <rect width="1024" height="1024" fill="white"/>
+            <path d="M266.29 565.33 L396 652 L562.88 485.12" fill="none" stroke="black" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="396" cy="652" r="64" fill="black"/>
         </mask>
+        <linearGradient id="gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1024">
+            <stop offset="0" stop-color="#1f7ea1"/>
+            <stop offset="1" stop-color="#6ff7e8"/>
+        </linearGradient>
     </defs>
-
-    <rect id="background" width="1024" height="1024" fill="url(#grad1)" mask="url(#helmet)" />
+    <!-- Center the dome at x=512, letting the visor extend farther to the right. -->
+    <path fill="url(#gradient)" mask="url(#clock)" d="M168 536 A344 344 0 0 1 852.63 488 Q854.2 499 864 504.57 L936 546.14 A16 16 0 0 1 928 576 H656 A32 32 0 0 0 624 608 V652 A228 228 0 0 1 168 652 Z"/>
 </svg>

@@ -6,6 +6,12 @@ Run `./takeSnapshots` from the project root on a Mac with Xcode, Fastlane, Ruby 
 - The dedicated Watch simulator runs the debug app with a sample session. The script captures the clock in both languages, closes the app and checks the ring before saving the Modular face. The face uses the simulator’s system date, time and language.
 - The script stages the captures before replacing the PNGs in [screenshots](../screenshots/). It converts the English screens to lossless WebP at up to 800 pixels wide in [docs/assets/screens](../docs/assets/screens/). The [homepage](../docs/index.html) uses stable filenames and CSS for the device borders.
 
+## Refresh the icons
+
+Run `swift Marketing/ExportIcons.swift` from the project root on macOS with ImageMagick 7. It uses [Helmet.svg](../AppIcon.icon/Assets/Helmet.svg) and the Icon Composer gradient to regenerate the website icons, favicons and iPhone launch images. Bump the icon query strings in both HTML pages and the web manifest when the artwork changes.
+
+The [Watch complication](../TimeKeenComplication/TimeKeenComplication.swift) draws the helmet separately. Match its path to the SVG and run `./takeSnapshots --watch-only` to refresh the Modular screenshot.
+
 ## One-time simulator setup
 
 Install the iPhone 17 simulator and create an unpaired Apple Watch Series 12 (46 mm) simulator named `Time Keen Screenshots`. Run `./takeSnapshots --setup-watch` to install the app. On that simulator, select **Modular**, keep the multicolour setting and put **Time Keen** in the top-left circular slot. Leave Modular selected. Repeat only if you replace or reset this simulator.
