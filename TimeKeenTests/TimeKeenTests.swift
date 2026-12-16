@@ -1,3 +1,4 @@
+import AVFAudio
 import CoreData
 import XCTest
 import SwiftData
@@ -19,6 +20,19 @@ final class TimeKeenTests: XCTestCase {
         userDefaults.removePersistentDomain(forName: suiteName)
         userDefaults = nil
         suiteName = nil
+    }
+
+    @MainActor
+    func testClockChimesAreDistinctPlayableAndUseAmbientAudio() async throws {
+        let start = try await ClockChime.player(for: .clockIn)
+        let end = try await ClockChime.player(for: .clockOut)
+        XCTAssertEqual(start.url?.lastPathComponent, "ClockIn.wav")
+        XCTAssertEqual(end.url?.lastPathComponent, "ClockOut.wav")
+        for player in [start, end] {
+            XCTAssertGreaterThan(player.duration, 0)
+            XCTAssertLessThan(player.duration, 1)
+        }
+        XCTAssertEqual(AVAudioSession.sharedInstance().category, .ambient)
     }
 
     func testClockInRoundsAndUpdatesState() throws {

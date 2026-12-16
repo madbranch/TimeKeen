@@ -11,6 +11,7 @@ struct PayPeriodDetails: View {
     private let workWeek: Calendar
     private let alongsideClock: Bool
     @State private var selectedWeek: ClosedRange<Date>?
+    @State private var choice: ClockTimeChoice?
 
     @Environment(TimeClockManager.self) private var clock
 
@@ -87,6 +88,8 @@ struct PayPeriodDetails: View {
                 }
             }
         }
+        // The running row disappears as soon as its clock-out is saved.
+        .sheet(item: $choice) { ClockTimePicker(choice: $0) }
     }
 
     private func title(for dates: ClosedRange<Date>) -> String {
@@ -95,7 +98,9 @@ struct PayPeriodDetails: View {
     }
 
     private func currentRunningRow(start: Date) -> some View {
-        ClockActionButton(action: .clockOut) {
+        Button {
+            choice = clock.timeChoice(for: .clockOut, now: dateProvider.now)
+        } label: {
             CurrentRunningRow(start: start, duration: clock.clockInDuration)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())

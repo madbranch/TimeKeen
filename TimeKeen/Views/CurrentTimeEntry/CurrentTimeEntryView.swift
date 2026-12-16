@@ -9,6 +9,7 @@ struct CurrentTimeEntryView: View {
     @Environment(\.dateProvider) private var dateProvider
     @AppStorage(SharedData.Keys.notes.rawValue, store: SharedData.userDefaults) private var notes = ""
     @AppStorage(showSiriTipKey) private var showSiriTip = true
+    @State private var choice: ClockTimeChoice?
     let now: Date
     let workWeek: Calendar
     let navigate: () -> Void
@@ -50,7 +51,9 @@ struct CurrentTimeEntryView: View {
                     .submitLabel(.done)
             }
 
-            ClockActionButton(action: working ? .clockOut : .clockIn) {
+            Button {
+                choice = clock.timeChoice(for: working ? .clockOut : .clockIn, now: dateProvider.now)
+            } label: {
                 if working {
                     Label("Clock Out", systemImage: "stop.fill")
                 } else {
@@ -79,13 +82,7 @@ struct CurrentTimeEntryView: View {
                 .foregroundStyle(.tint)
             }
         }
-        .sensoryFeedback(trigger: clock.snapshot.clockInState) { old, new in
-            return switch new {
-            case .clockedOut: .success
-            case .clockedInWorking: old == .clockedOut ? .impact : nil
-            case .clockedInTakingABreak: nil
-            }
-        }
+        .sheet(item: $choice) { ClockTimePicker(choice: $0) }
         .clockErrorAlert(clock)
     }
 

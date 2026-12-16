@@ -19,6 +19,7 @@ struct ContentView: View {
     @Environment(\.dateProvider) private var dateProvider
     @Environment(\.calendar) private var calendar
     @State private var quickChoice: ClockTimeChoice?
+    @State private var showingClockOutConfirmation = false
     @State private var isEditingSettings = false
     @State private var payPeriod: ClosedRange<Date>?
     @State private var now = Date.now
@@ -85,6 +86,7 @@ struct ContentView: View {
         .sheet(item: $quickChoice) { choice in
             ClockTimePicker(choice: choice)
         }
+        .environment(\.showingClockOutConfirmation, $showingClockOutConfirmation)
         .onAppear {
             UIDatePicker.appearance().minuteInterval = minuteInterval
             refresh()

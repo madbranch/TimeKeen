@@ -6,11 +6,17 @@ struct WatchClockView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var choice: ClockTimeChoice?
+    @State private var dismissingPicker = false
     @State private var showProgress = false
     @State private var showingPending = false
     @State private var confirmingDiscard = false
     @State private var detailsPosition = ScrollPosition(edge: .top)
     let clock: WatchClockClient
+
+    // A fast reply can arrive while the sheet still covers the clock button.
+    private var visibleConfirmation: WatchClockUpdate? {
+        dismissingPicker ? nil : clock.confirmation
+    }
 
     private var animation: Animation? {
         reduceMotion ? nil : .easeInOut(duration: 0.22)
@@ -59,8 +65,9 @@ struct WatchClockView: View {
         .scenePadding(.horizontal)
         .padding(.bottom, 8)
         .ignoresSafeArea(edges: .bottom)
-        .sheet(item: $choice) { choice in
+        .sheet(item: $choice, onDismiss: { dismissingPicker = false }) { choice in
             WatchTimePicker(choice: choice) { selection in
+                dismissingPicker = true
                 self.choice = nil
                 clock.confirm(choice, at: selection, now: dateProvider.now)
             }
@@ -98,7 +105,7 @@ struct WatchClockView: View {
         .onChange(of: clock.pendingActions.isEmpty && clock.conflicts.isEmpty) { _, empty in
             if empty { showingPending = false }
         }
-        .sensoryFeedback(.success, trigger: clock.confirmation) { _, new in
+        .sensoryFeedback(.success, trigger: visibleConfirmation) { _, new in
             new != nil
         }
         .task(id: clock.isProcessing) {
@@ -108,8 +115,8 @@ struct WatchClockView: View {
             try? await Task.sleep(for: .milliseconds(180))
             if !Task.isCancelled { showProgress = true }
         }
-        .task(id: clock.confirmation) {
-            guard clock.confirmation != nil else { return }
+        .task(id: visibleConfirmation) {
+            guard visibleConfirmation != nil else { return }
             try? await Task.sleep(for: .seconds(1))
             if !Task.isCancelled { clock.confirmation = nil }
         }
@@ -152,14 +159,11 @@ struct WatchClockView: View {
                 .accessibilityValue(today.clockText(width: .wide))
             progressRow("Week", value: "\(time(worked)) / \(time(target))")
                 .accessibilityValue("\(worked.clockText(width: .wide)) of \(target.clockText(width: .wide))")
-            GeometryReader { geometry in
-                Capsule()
-                    .fill(.tint)
-                    .frame(width: geometry.size.width * min(1, worked / target))
-            }
-            .frame(height: 4)
-            .background(.quaternary, in: Capsule())
-            .accessibilityHidden(true)
+            WeeklyProgressBar(fraction: min(1, worked / target),
+                              holding: dismissingPicker || clock.isProcessing,
+                              confirmedClockOut: visibleConfirmation?.status.isWorking == false,
+                              fill: .tint)
+                .frame(height: 4)
         }
         .font(.footnote)
         .monospacedDigit()
@@ -255,9 +259,9 @@ struct WatchClockView: View {
     }
 
     private func clockButton(isWorking: Bool) -> some View {
-        let confirmed = clock.confirmation != nil
+        let confirmed = visibleConfirmation != nil
         let loading = clock.isProcessing && showProgress
-        let busy = clock.isProcessing || confirmed
+        let busy = dismissingPicker || clock.isProcessing || confirmed
         return Button {
             guard !busy else { return }
             choice = clock.timeChoice(now: dateProvider.now)
@@ -273,10 +277,13 @@ struct WatchClockView: View {
                                 .tint(.white)
                                 .transition(fade)
                         } else if confirmed {
-                            Label(isWorking ? "Clocked in" : "Clocked out", systemImage: "checkmark")
-                                .foregroundStyle(.black)
-                                .imageScale(.small)
-                                .transition(fade)
+                            Label {
+                                Text(isWorking ? "Clocked in" : "Clocked out")
+                            } icon: {
+                                ClockCheckmark()
+                            }
+                            .foregroundStyle(.black)
+                            .transition(reduceMotion ? .identity : .opacity)
                         } else {
                             Text(isWorking ? "Clock Out" : "Clock In")
                                 .id(isWorking)

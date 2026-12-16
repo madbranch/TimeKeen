@@ -82,6 +82,7 @@ private struct TodayTotal: View {
 }
 
 private struct WeeklySummary: View {
+    @Environment(\.showingClockOutConfirmation) private var showingClockOutConfirmation
     let progress: WeeklyProgress
 
     var body: some View {
@@ -97,15 +98,13 @@ private struct WeeklySummary: View {
                     totals
                 }
             }
-            GeometryReader { geometry in
-                Capsule()
-                    .fill(LinearGradient(colors: [ColorPalette.primary.color, ColorPalette.secondary.color],
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(width: geometry.size.width * min(1, progress.worked / progress.target))
-            }
+            WeeklyProgressBar(
+                fraction: min(1, progress.worked / progress.target),
+                holding: showingClockOutConfirmation.wrappedValue,
+                fill: LinearGradient(colors: [ColorPalette.primary.color, ColorPalette.secondary.color],
+                                     startPoint: .leading, endPoint: .trailing)
+            )
             .frame(height: 10)
-            .background(.quaternary, in: Capsule())
-            .accessibilityHidden(true)
             Text(progress.balanceText)
                 .accessibilityLabel(Text(progress.balanceText(width: .wide)))
         }
