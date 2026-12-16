@@ -25,35 +25,33 @@ private struct ClockProvider: TimelineProvider {
     }
 }
 
-// Draw the app mark in its original 1024-point coordinates so the complication
+// Match AppIcon.icon/Assets/Helmet.svg in its 1024-point coordinates so the complication
 // can render it at the size of the slot without loading an app-sized image.
 private struct TimeKeenMark: Shape {
     func path(in rect: CGRect) -> Path {
-        let hub = CGPoint(x: 289.5, y: 624)
+        let hub = CGPoint(x: 396, y: 652)
         var helmet = Path()
-        helmet.addArc(center: CGPoint(x: 462, y: 512), radius: 395,
-                      startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-        helmet.addLine(to: CGPoint(x: 512, y: 512))
-        helmet.addArc(center: hub, radius: 222.5,
+        helmet.addArc(center: CGPoint(x: 512, y: 536), radius: 344,
+                      startAngle: .degrees(180), endAngle: .degrees(352), clockwise: false)
+        helmet.addQuadCurve(to: CGPoint(x: 864, y: 504.57), control: CGPoint(x: 854.2, y: 499))
+        helmet.addArc(center: CGPoint(x: 928, y: 560), radius: 16,
+                      startAngle: .degrees(-60), endAngle: .degrees(90), clockwise: false)
+        helmet.addArc(center: CGPoint(x: 656, y: 608), radius: 32,
+                      startAngle: .degrees(-90), endAngle: .degrees(-180), clockwise: true)
+        helmet.addArc(center: hub, radius: 228,
                       startAngle: .zero, endAngle: .degrees(180), clockwise: false)
         helmet.closeSubpath()
 
-        var brim = Path()
-        brim.move(to: CGPoint(x: 760, y: 400))
-        brim.addLine(to: CGPoint(x: 957, y: 512))
-        brim.addLine(to: CGPoint(x: 760, y: 512))
-        brim.closeSubpath()
-
         var hands = Path()
-        hands.move(to: CGPoint(x: 157, y: 536))
+        hands.move(to: CGPoint(x: 266.29, y: 565.33))
         hands.addLine(to: hub)
-        hands.addLine(to: CGPoint(x: 457, y: 456))
+        hands.addLine(to: CGPoint(x: 562.88, y: 485.12))
         let dial = hands.strokedPath(StrokeStyle(lineWidth: 64, lineCap: .round, lineJoin: .round))
             .union(Path(ellipseIn: CGRect(x: hub.x - 64, y: hub.y - 64, width: 128, height: 128)))
 
         let scale = min(rect.width, rect.height) / 1024
-        return helmet.union(brim).subtracting(dial)
-            .applying(CGAffineTransform(translationX: rect.midX - 512 * scale, y: rect.midY - 482 * scale)
+        return helmet.subtracting(dial)
+            .applying(CGAffineTransform(translationX: rect.midX - 512 * scale, y: rect.midY - 512 * scale)
                 .scaledBy(x: scale, y: scale))
     }
 }

@@ -1,0 +1,18 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <mask id="clock">
+            <rect width="1024" height="1024" fill="white"/>
+            <path d="M266.29 565.33 L396 652 L562.88 485.12" fill="none"
+                  stroke="black" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="396" cy="652" r="64" fill="black"/>
+        </mask>
+    </defs>
+    <!-- Center the dome at x=512, letting the visor extend farther to the right. -->
+    <path fill="white" mask="url(#clock)"
+          d="M168 536
+             A344 344 0 0 1 852.63 488
+             Q854.2 499 864 504.57
+             L936 546.14 A16 16 0 0 1 928 576
+             H656 A32 32 0 0 0 624 608
+             V652 A228 228 0 0 1 168 652 Z"/>
+</svg>
