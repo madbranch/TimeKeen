@@ -53,6 +53,26 @@ final class ClockShortcutTests: XCTestCase {
         }
     }
 
+    func testCanadianFrenchPhrasesBelongToTheExpectedShortcuts() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppShortcuts", withExtension: "strings",
+                                                subdirectory: nil, localization: "fr"))
+        let strings = try PropertyListDecoder().decode([String: String].self, from: Data(contentsOf: url))
+        XCTAssertEqual(Set(strings.values).count, strings.count, "A phrase must identify a single shortcut")
+        let examples = [
+            "Clock me in with": ["Je commence ma job dans", "Je commence mon shift dans"],
+            "Finish work with": ["Arrête de travailler dans", "J’arrête de travailler dans",
+                                 "J’ai fini ma job dans", "J’ai fini mon shift dans"],
+            "Am I clocked in with": ["Est-ce que j’ai punché dans", "Je suis-tu encore punché dans"],
+            "How much have I worked with": ["J’ai-tu fait mes heures dans", "Il me manque combien d’heures dans"]
+        ]
+        for (shortcut, phrases) in examples {
+            let values = strings.filter { $0.key.contains("\(shortcut) ${applicationName}") }.values
+            for phrase in phrases {
+                XCTAssertTrue(values.contains("\(phrase) ${applicationName}"), "Missing ‘\(phrase)’ for ‘\(shortcut)’")
+            }
+        }
+    }
+
     func testClockActionsReturnSavedTimesIncludingMinimumIntervalAndBackdating() async throws {
         let now = FakeDateProvider().now // 09:41
         let shortcuts = try makeShortcuts(now: now)

@@ -4,18 +4,25 @@ On your iPhone, ask **“Hey Siri, am I clocked in with Time Keen?”** Siri tel
 
 You can use the built-in commands as soon as you have Time Keen installed and Siri enabled. You don’t need to create a shortcut first.
 
-| When you want to… | Say… |
-| --- | --- |
-| Start your day or come back from a break | “Clock me in with Time Keen.” |
-| Take a break or finish for the day | “Finish work with Time Keen.” |
-| Check whether you started the clock | “Am I clocked in with Time Keen?” |
-| Hear today’s hours and your weekly balance | “Check my hours with Time Keen.” |
-
 ## Voice commands in English and French
 
-Activate Siri on your iPhone, then say any phrase in the column that matches Siri’s language. Include **Time Keen** in the request. The clock screen also suggests a phrase for your next action. You can dismiss that tip and keep using Siri.
+Activate Siri on your iPhone and use the column that matches Siri’s language. Include **Time Keen** each time. The French examples include everyday expressions from Québec. If Siri misses a phrase, try the shorter example for that action below.
+
+| Action | English | Français |
+| --- | --- | --- |
+| Start or resume work | Clock me in with Time Keen | Commence ma session avec Time Keen |
+| Stop work | Finish work with Time Keen | Termine ma session avec Time Keen |
+| Check the current session | Am I clocked in with Time Keen? | Est-ce que ma session est en cours dans Time Keen ? |
+| Check today’s hours and weekly progress | Check my hours with Time Keen | Vérifie mes heures dans Time Keen |
+
+Clocking in or out changes your timesheet. You can ask about your current session or your hours without changing anything. The clock screen also suggests a phrase for your next action. You can dismiss that tip and keep using Siri.
 
 ### Clock In / Commencer
+
+Start a new session. If you’re coming back from a break, your earlier hours still count toward today’s total.
+
+<details>
+<summary>All phrases / Toutes les formulations</summary>
 
 | English | Français |
 | --- | --- |
@@ -24,34 +31,96 @@ Activate Siri on your iPhone, then say any phrase in the column that matches Sir
 | Clock in with Time Keen | Je commence ma journée avec Time Keen |
 | Start working in Time Keen | Commence à travailler dans Time Keen |
 | Clock in in Time Keen | Démarre ma session dans Time Keen |
+| Punch me in with Time Keen | Pointe mon entrée dans Time Keen |
+| Punch in with Time Keen | Je commence à travailler dans Time Keen |
+| Start my shift with Time Keen | Je commence mon quart dans Time Keen<br>Je commence mon shift dans Time Keen |
+| Start my workday with Time Keen | Je commence ma journée dans Time Keen |
+| I'm starting work with Time Keen | Je commence le travail avec Time Keen<br>Je commence ma job dans Time Keen |
+| I'm back at work with Time Keen | Je retourne au travail avec Time Keen |
+| Resume work with Time Keen | Je recommence à travailler dans Time Keen |
+| Start tracking my time with Time Keen | Commence à compter mes heures avec Time Keen |
+| Clock me in using Time Keen | Commence ma session dans Time Keen |
+| Start work in Time Keen | Je commence mon quart avec Time Keen |
 
-The double “in” in the last English phrase is intentional. “Clock in with Time Keen” does the same thing.
+The double “in” in “Clock in in Time Keen” is intentional. “Clock in with Time Keen” does the same thing.
+
+</details>
 
 ### Clock Out / Arrêter
+
+End the current session. Siri confirms the time saved after rounding.
+
+<details>
+<summary>All phrases / Toutes les formulations</summary>
 
 | English | Français |
 | --- | --- |
 | Finish work with Time Keen | Termine ma session avec Time Keen |
 | Clock me out with Time Keen | J’ai fini de travailler avec Time Keen |
 | Clock out with Time Keen | Je termine ma journée avec Time Keen |
-| Stop working in Time Keen | Arrête de travailler dans Time Keen |
+| Stop working in Time Keen | Arrête de travailler dans Time Keen<br>J’arrête de travailler dans Time Keen |
 | Clock out in Time Keen | Termine ma session dans Time Keen |
+| Punch me out with Time Keen | Pointe ma sortie dans Time Keen |
+| Punch out with Time Keen | J’ai fini de travailler dans Time Keen |
+| End my shift with Time Keen | Je termine mon quart dans Time Keen<br>J’ai fini mon shift dans Time Keen |
+| End my workday with Time Keen | Je finis ma journée dans Time Keen |
+| I'm done working with Time Keen | J’ai terminé de travailler dans Time Keen<br>J’ai fini ma job dans Time Keen |
+| I'm finished work with Time Keen | J’ai fini ma journée avec Time Keen |
+| I'm stopping work with Time Keen | Je finis de travailler dans Time Keen |
+| Stop tracking my time with Time Keen | Arrête de compter mes heures avec Time Keen |
+| Clock me out using Time Keen | J’arrête de travailler avec Time Keen |
+| Finish work in Time Keen | Je termine ma journée dans Time Keen |
+
+</details>
 
 ### Get Clock Status / Obtenir l’état du pointage
+
+Hear whether you’re clocked in. During a session, Siri also gives your start time and elapsed time.
+
+<details>
+<summary>All phrases / Toutes les formulations</summary>
 
 | English | Français |
 | --- | --- |
 | Am I clocked in with Time Keen? | Est-ce que ma session est en cours dans Time Keen ? |
 | When did I clock in with Time Keen? | À quelle heure ai-je commencé avec Time Keen ? |
 | Check my clock status with Time Keen | Vérifie mon pointage dans Time Keen |
+| Am I still clocked in with Time Keen? | Est-ce que je travaille encore dans Time Keen ?<br>Je suis-tu encore punché dans Time Keen ? |
+| Did I clock in with Time Keen? | Est-ce que j’ai commencé à travailler dans Time Keen ?<br>Est-ce que j’ai punché dans Time Keen ? |
+| Did I clock out with Time Keen? | Est-ce que j’ai arrêté de travailler dans Time Keen ? |
+| What time did I start work with Time Keen? | À quelle heure j’ai commencé à travailler dans Time Keen ? |
+| How long have I been clocked in with Time Keen? | Ça fait combien de temps que je travaille dans Time Keen ? |
+| Am I on the clock with Time Keen? | Est-ce que ma session est active dans Time Keen ? |
+| When did I start working with Time Keen? | Depuis quelle heure je travaille dans Time Keen ? |
+| Check my clock status in Time Keen | Est-ce que ma session est en cours avec Time Keen ? |
+| Check my clock status using Time Keen | Vérifie mon pointage avec Time Keen |
+
+</details>
 
 ### Get Work Progress / Obtenir la progression du travail
+
+Hear today’s total, this week’s total and how far you are from your weekly target.
+
+<details>
+<summary>All phrases / Toutes les formulations</summary>
 
 | English | Français |
 | --- | --- |
 | How much have I worked with Time Keen? | Combien de temps ai-je travaillé avec Time Keen ? |
 | Check my hours with Time Keen | Vérifie mes heures dans Time Keen |
 | How much time do I have left this week with Time Keen? | Combien d’heures me reste-t-il cette semaine avec Time Keen ? |
+| How many hours have I worked today with Time Keen? | J’ai fait combien d’heures aujourd’hui dans Time Keen ? |
+| How many hours have I worked this week with Time Keen? | J’ai fait combien d’heures cette semaine dans Time Keen ? |
+| How many hours do I have left with Time Keen? | Il me reste combien d’heures à faire dans Time Keen ?<br>Il me manque combien d’heures dans Time Keen ? |
+| How much longer do I need to work this week with Time Keen? | Il me reste combien d’heures à travailler cette semaine dans Time Keen ? |
+| What's my weekly total with Time Keen? | Je suis rendu à combien d’heures cette semaine dans Time Keen ? |
+| How am I doing this week with Time Keen? | Où j’en suis dans mes heures avec Time Keen ? |
+| Have I reached my weekly goal with Time Keen? | Est-ce que j’ai fait mes heures cette semaine avec Time Keen ?<br>J’ai-tu fait mes heures dans Time Keen ? |
+| Show my hours with Time Keen | Montre-moi mes heures dans Time Keen |
+| Check my hours in Time Keen | Vérifie mes heures avec Time Keen |
+| Check my hours using Time Keen | Montre-moi mes heures avec Time Keen |
+
+</details>
 
 ## Use Time Keen in Shortcuts
 
