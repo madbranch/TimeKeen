@@ -1,0 +1,3 @@
+interface:
+  display_name: "Time Keen Release"
+  short_description: "Verify release readiness and refresh review assets"

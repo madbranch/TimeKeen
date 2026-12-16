@@ -1,0 +1,110 @@
+#!/usr/bin/env ruby
+# Install the phone app and its matching embedded Watch app in place.
+require "json"
+require "open3"
+require "optparse"
+
+Dir.chdir(__dir__)
+$stdout.sync = true
+devices = { "iPhone" => "com.timekeen.TimeKeen", "Apple Watch" => "com.timekeen.TimeKeen.watchkitapp" }
+selection = []
+list = false
+build_only = false
+options = OptionParser.new do |o|
+  o.banner = "Usage: ./installDevices [--phone-only | --watch-only] [--list | --build-only]"
+  o.separator "Default: update both physical devices with a signed Debug build."
+  o.on("--phone-only", "Install on iPhone only") { selection << "iPhone" }
+  o.on("--watch-only", "Install directly on Apple Watch only") { selection << "Apple Watch" }
+  o.on("--list", "List eligible devices without building or installing") { list = true }
+  o.on("--build-only", "Check signing and bundles without accessing devices") { build_only = true }
+  o.on("-h", "--help") { puts o; exit }
+end
+begin
+  options.parse!
+  abort options.to_s if !ARGV.empty? || selection.size > 1 || (list && build_only)
+rescue OptionParser::ParseError => e
+  abort e.message
+end
+devices.select! { |type, _| selection.include?(type) } unless selection.empty?
+
+def device_info(*args)
+  output, status = Open3.capture2("xcrun", "devicectl", *args, "--quiet", "--json-output", "-", "--timeout", "30")
+  raise "Xcode could not query the device. Check pairing, unlock and retry." unless status.success?
+  JSON.parse(output).fetch("result")
+end
+
+def discover(types, list)
+  inventory = device_info("list", "devices").fetch("devices")
+  types.to_h do |type|
+    device_type = type == "iPhone" ? "iPhone" : "appleWatch"
+    matches = inventory.select do |device|
+      props = device.fetch("properties")
+      hardware = props.fetch("hardware", {})
+      connection = props.fetch("connection", {})
+      hardware["reality"] == "physical" && hardware["deviceType"] == device_type &&
+        connection["pairingState"] == "paired" && %w[connected connecting disconnected available].include?(connection["state"])
+    end
+    matches.each do |device|
+      props = device["properties"]
+      puts "#{type}: #{props.dig('state', 'name')} (#{props.dig('connection', 'state')})"
+    end
+    override = type == "iPhone" ? "TIMEKEEN_PHONE_ID" : "TIMEKEEN_WATCH_ID"
+    if list
+      puts "#{type}: none available" if matches.empty?
+    else
+      id = ENV[override]
+      matches.select! { |d| [d["identifier"], d.dig("properties", "hardware", "udid")].include?(id) } if id
+      abort "No eligible #{type}. Check Xcode pairing, unlock and retry." if matches.empty?
+      abort "Multiple devices. Set #{override} to a UDID from xcrun devicectl list devices." if matches.size > 1
+      abort "Enable Developer Mode on #{type}." if matches.first.dig("properties", "state", "developerModeStatus") == "disabled"
+    end
+    [type, matches.first&.fetch("identifier")]
+  end
+end
+
+def signed_bundle(path, bundle_id)
+  info = JSON.parse(IO.popen(["plutil", "-convert", "json", "-o", "-", "#{path}/Info.plist"], &:read))
+  abort "Unexpected bundle at #{path}" unless info["CFBundleIdentifier"] == bundle_id
+  abort "Invalid signature for #{path}" unless system("codesign", "--verify", path)
+  [info.fetch("CFBundleShortVersionString"), info.fetch("CFBundleVersion")]
+end
+
+begin
+  targets = discover(devices.keys, list) unless build_only
+rescue RuntimeError, JSON::ParserError, KeyError => e
+  abort "Device discovery failed: #{e.message}"
+end
+exit if list
+cache = File.expand_path("~/Library/Developer/Xcode/DerivedData/TimeKeenInstall")
+puts "Building signed development apps…"
+abort "Build failed. Check Xcode signing for the app and extensions." unless
+  system("xcodebuild", "-quiet", "-jobs", "2", "-project", "TimeKeen.xcodeproj", "-scheme", "TimeKeen",
+         "-configuration", "Debug", "-destination", "generic/platform=iOS", "-derivedDataPath", cache, "build")
+phone = "#{cache}/Build/Products/Debug-iphoneos/TimeKeen.app"
+paths = { "iPhone" => phone, "Apple Watch" => "#{phone}/Watch/TimeKeenWatch.app" }
+versions = devices.to_h { |type, bundle| [type, signed_bundle(paths.fetch(type), bundle)] }
+if build_only
+  puts "Signed and verified #{versions.keys.join(' and ')}. Nothing installed."
+  exit
+end
+
+failed = []
+devices.each do |type, bundle|
+  id = targets.fetch(type)
+  puts "Updating #{type}…"
+  unless system("xcrun", "devicectl", "device", "install", "app", "--device", id, paths.fetch(type), "--timeout", "150")
+    warn "#{type} installation failed or timed out. Check the connection before retrying."
+    failed << type
+    next
+  end
+  begin
+    apps = device_info("device", "info", "apps", "--device", id, "--bundle-id", bundle).fetch("apps")
+    app = apps.find { |a| a["bundleIdentifier"] == bundle }
+    raise "Installed version did not match." unless app && app.values_at("version", "bundleVersion") == versions.fetch(type)
+    puts "#{type} installed and verified: #{app['version']} (#{app['bundleVersion']})"
+  rescue RuntimeError, JSON::ParserError, KeyError => e
+    warn "#{type} installation reported success, verification failed: #{e.message}"
+    failed << type
+  end
+end
+abort "Unverified: #{failed.join(', ')}" unless failed.empty?

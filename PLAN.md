@@ -4,10 +4,15 @@ Time Keen helps people with flexible schedules meet a weekly hours target. A typ
 
 ## How to use this plan
 
-Resume any **In progress** task first. Otherwise, take the first unchecked task you can work on. Keep each task in place.
+Resume the first actionable **In progress** task. Otherwise take the first actionable unchecked task in checklist order. Skip **Awaiting device testing** unless the developer requests physical checks. Skip **Blocked** until its dependency clears. Keep each item in place.
 
-- Leave it unchecked while working. If you stop partway through, add **In progress** or **Blocked** on the same line and say what to do next.
-- Check it with `[x]` once the stated result is verified. Remove any temporary note. Git keeps the history.
+Leave work unchecked until the stated result is verified. If you stop, put the status and next step on the same line as the task.
+
+- An unchecked item without a status is ready to start when its prerequisites are met.
+- **In progress** means work can be resumed.
+- **Awaiting device testing** means implementation and applicable automated checks are complete. Only physical checks remain. Record partial results and what still needs testing.
+- **Blocked** means an external dependency prevents progress. Name the dependency.
+- Check the item with `[x]` after verification and remove temporary notes. Git keeps the history.
 - When a product decision changes, update it here and adjust the affected tasks.
 
 ## Product decisions
@@ -61,18 +66,18 @@ The phases below are a proposed order for the redesign. Each checkbox describes 
 - [x] Check the current Xcode build warnings and run the [TimeKeen test plan](TimeKeen.xctestplan). Resolve regressions on the supported iOS and watchOS versions.
 - [x] Adapt the layout for compact iPhones and iPhone Duo. Use extra width for the timesheet alongside the clock. Verify folding, unfolding and resizing preserve the active session and edits.
 - [x] Test the main workflow on iPhone and Apple Watch in English and French with large text and VoiceOver. Check that the primary action stays easy to reach on smaller Watch displays.
-- [ ] Verify the clock feedback on a paired iPhone and Watch. **In progress** Check chime volume, haptic timing, Silent Mode, Reduce Motion and VoiceOver on hardware. Confirm the weekly bar moves after a rounded clock-out and that cancellation, failures and sync never repeat the feedback.
-- [ ] On a physical Watch, check the app icon and Modular complication after installation and upgrade. With the Watch app closed, clock in and out on the iPhone and verify the ring updates without reopening the Watch app. **In progress** The revised helmet appeared in the app grid and on the watch face after an in-place upgrade on a Series 10. Check a fresh install and the ring updates next.
-- [ ] Test with the iPhone locked, out of reach and reconnected. Restart each device with work waiting to sync. Verify both clocks agree and each session is saved once.
-- [ ] Compare Watch battery use over a full working day with a typical day on the same watch face. Include a running session, interruptions and background updates.
+- [ ] Verify the clock feedback on a paired iPhone and Watch. **Awaiting device testing** Check chime volume, haptic timing, Silent Mode, Reduce Motion and VoiceOver on hardware. Confirm the weekly bar moves after a rounded clock-out and that cancellation, failures and sync never repeat the feedback.
+- [ ] On a physical Watch, check the app icon and Modular complication after installation and upgrade. With the Watch app closed, clock in and out on the iPhone and verify the ring updates without reopening the Watch app. **Awaiting device testing** The revised helmet appeared in the app grid and on the watch face after an in-place upgrade on a Series 10. Check a fresh install and the ring updates next.
+- [ ] Test with the iPhone locked, out of reach and reconnected. **Awaiting device testing** Restart each device with work waiting to sync. Verify both clocks agree and each session is saved once.
+- [ ] Compare Watch battery use over a full working day with a typical day on the same watch face. **Awaiting device testing** Include a running session, interruptions and background updates.
 
 ### 5. Use Siri, Shortcuts and iPhone controls
 
-- [ ] Make Clock In and Clock Out easier to discover. Add natural phrases such as “Clock me in with Time Keen” and “Finish work with Time Keen” and localize them in `AppShortcuts.xcstrings`. Offer a dismissible Siri tip on the clock screen. Test both actions by voice in English and French on an iPhone. **Blocked** pending iPhone voice testing only. Try the English examples above, then set Siri to French and try « Commence ma session avec Time Keen » and « Termine ma session avec Time Keen ».
+- [ ] Make Clock In and Clock Out easier to discover. Add natural phrases such as “Clock me in with Time Keen” and “Finish work with Time Keen” and localize them in `AppShortcuts.xcstrings`. Offer a dismissible Siri tip on the clock screen. Test both actions by voice in English and French on an iPhone. **Awaiting device testing** Try the English examples above, then set Siri to French and try « Commence ma session avec Time Keen » and « Termine ma session avec Time Keen ».
 - [x] Add Get Clock Status and Get Work Progress. Let Siri report whether a session is running, when it started, elapsed time, today’s total, weekly hours and time remaining or over target. Return dates, durations and clock state that Shortcuts can use directly. Compare answers with the clock for an empty week, a running session, a correction and the configured week boundary.
 - [x] Have Clock In and Clock Out return the recorded time after rounding and speak the same time. Preserve the optional time input. Verify that duplicate requests, invalid times and save failures report localized errors to Shortcuts and never trigger a success message.
-- [ ] Test a personal automation in Shortcuts that clocks in when Work Focus turns on only if the clock is stopped. When Work Focus turns off, have it offer a reminder only if a session is running. Verify repeated triggers leave recorded hours intact. **Blocked** The simulator lacks Work Focus. Repeated triggers passed in intent tests. On iPhone, use Get Clock Status → Is Clocked In before each action. On activation, clock in only if false. On deactivation, show a reminder only if true.
-- [ ] Add one control that shows Clock In or Clock Out according to the current state. Test it in Control Center, on the Lock Screen and with the Action button on a supported iPhone. Verify locked-device behaviour, updates from the Watch and rapid taps. A stale control must never reverse a more recent action. **Blocked** pending device checks. Control Center passed in Simulator, where iOS ignored a second tap during the transition. Check that timing on iPhone along with the Lock Screen, Action button and paired Watch.
+- [ ] Test a personal automation in Shortcuts that clocks in when Work Focus turns on only if the clock is stopped. When Work Focus turns off, have it offer a reminder only if a session is running. Verify repeated triggers leave recorded hours intact. **Awaiting device testing** The simulator lacks Work Focus. Repeated triggers passed in intent tests. On iPhone, use Get Clock Status → Is Clocked In before each action. On activation, clock in only if false. On deactivation, show a reminder only if true.
+- [ ] Add one control that shows Clock In or Clock Out according to the current state. Test it in Control Center, on the Lock Screen and with the Action button on a supported iPhone. Verify locked-device behaviour, updates from the Watch and rapid taps. A stale control must never reverse a more recent action. **Awaiting device testing** Control Center passed in Simulator, where iOS ignored a second tap during the transition. Check that timing on iPhone along with the Lock Screen, Action button and paired Watch.
 
 ### 6. Prepare for App Review
 

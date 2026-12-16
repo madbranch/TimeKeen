@@ -1,0 +1,3 @@
+interface:
+  display_name: "Time Keen Verify"
+  short_description: "Run Xcode checks or plan a device test session"

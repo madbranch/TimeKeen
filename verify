@@ -1,0 +1,82 @@
+#!/usr/bin/env ruby
+# Run the project's test plan on an isolated simulator. No physical devices.
+require "json"
+require "open3"
+require "optparse"
+require "tmpdir"
+require "fileutils"
+
+Dir.chdir(__dir__)
+$stdout.sync = true
+model = "iPhone 17"
+tests = []
+modes = []
+options = OptionParser.new do |o|
+  o.banner = "Usage: ./verify [--unit | --ui | --only TEST ... | --watch | --release] [--model NAME]"
+  o.separator "Default: run TimeKeen.xctestplan and build the Watch app and complication."
+  o.on("--unit", "Run TimeKeenTests") { modes << :unit }
+  o.on("--ui", "Run TimeKeenUITests (includes English and French)") { modes << :ui }
+  o.on("--only TEST", "XCTest target/class/method, repeatable") do |t|
+    modes << :only
+    tests << t
+  end
+  o.on("--model NAME", "Temporary iPhone model (default iPhone 17)") { |v| model = v }
+  o.on("--watch", "Only build the watchOS simulator scheme") { modes << :watch }
+  o.on("--release", "Full tests and Release builds for both simulators") { modes << :release }
+  o.on("-h", "--help") { puts o; exit }
+end
+begin
+  options.parse!
+  abort options.to_s unless ARGV.empty? && modes.uniq.size <= 1
+rescue OptionParser::ParseError => e
+  abort e.message
+end
+mode = modes.first
+tests << "TimeKeenTests" if mode == :unit
+tests << "TimeKeenUITests" if mode == :ui
+
+def capture(*args)
+  out, status = Open3.capture2(*args)
+  abort "Failed: #{args.join(' ')}" unless status.success?
+  out.strip
+end
+
+def build(scheme, destination, *args)
+  puts "#{scheme} · #{destination}"
+  success = system("xcodebuild", "-quiet", "-jobs", "2", "-project", "TimeKeen.xcodeproj",
+                   "-scheme", scheme, "-destination", destination,
+                   "-derivedDataPath", File.expand_path("~/Library/Developer/Xcode/DerivedData/TimeKeenVerify"),
+                   *args)
+  abort "#{scheme} failed on #{destination}." unless success
+end
+
+unless mode == :watch
+  abort "Choose an iPhone simulator model." unless model.start_with?("iPhone ")
+  puts "Creating temporary #{model}…"
+  id = capture("xcrun", "simctl", "create", "Time Keen Tests #{Process.pid}", model)
+  begin
+    # Keep the result bundle for diagnosis on failure.
+    dir = Dir.mktmpdir("TimeKeenTests-")
+    result = "#{dir}/Tests.xcresult"
+    build("TimeKeen", "platform=iOS Simulator,id=#{id}", "-testPlan", "TimeKeen",
+          "-parallel-testing-enabled", "NO", "-resultBundlePath", result,
+          *tests.map { |test| "-only-testing:#{test}" }, "test")
+    summary = JSON.parse(capture("xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result))
+    passed = summary.fetch("passedTests")
+    abort "No passing tests. Check the test selection." if passed.zero?
+    puts "#{passed} tests passed, #{summary.fetch('skippedTests')} skipped on #{model}."
+    FileUtils.remove_entry(dir)
+  ensure
+    warn "Test results: #{result}" if result && File.exist?(result)
+    warn "Could not delete temporary simulator #{id}." unless system("xcrun", "simctl", "delete", id)
+  end
+end
+
+if tests.empty?
+  config = mode == :release ? "Release" : "Debug"
+  if mode == :release
+    build("TimeKeen", "generic/platform=iOS Simulator", "-configuration", config, "build")
+  end
+  build("TimeKeenWatch", "generic/platform=watchOS Simulator", "-configuration", config, "build")
+  puts "#{config} simulator builds passed. Watch behaviour still requires testing."
+end
