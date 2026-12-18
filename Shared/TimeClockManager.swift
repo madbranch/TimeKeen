@@ -35,6 +35,12 @@ final class TimeClockManager {
 
     var clockInDuration: TimeInterval { max(0, snapshot.clockInDuration) }
 
+    func appDidBecomeActive() {
+        // A Watch change can leave the control stale until a foreground reload.
+        reloadControl()
+        service.reloadWidgets()
+    }
+
     func refresh(at date: Date) {
         snapshot = service.loadSnapshot(now: date)
     }

@@ -77,7 +77,7 @@ struct TimeKeenApp: App {
                 .modelContainer(modelContainer)
                 .environment(clock)
                 .dateProvider(dateProvider)
-                .onChange(of: scenePhase) { _, newPhase in
+                .onChange(of: scenePhase, initial: true) { _, newPhase in
                     switch newPhase {
                     case .background:
                         updateQuickActions()
@@ -85,8 +85,7 @@ struct TimeKeenApp: App {
                         break
                     case .active:
                         updateQuickActions()
-                        WidgetCenter.shared.reloadTimelines(ofKind: WeeklyWidgetEntry.kind)
-                        break
+                        clock.appDidBecomeActive()
                     @unknown default:
                         break
                     }

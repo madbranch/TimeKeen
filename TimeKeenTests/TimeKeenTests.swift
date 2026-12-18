@@ -426,6 +426,31 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testForegroundRefreshAfterWatchClockInPreservesTheSession() async throws {
+        let context = ModelContext(Previewing.modelContainer)
+        var widgetReloads = 0
+        var controlReloads = 0
+        let service = TimeClockActionService(userDefaults: userDefaults, reloadWidgets: { widgetReloads += 1 })
+        let clock = TimeClockManager(service: service) { controlReloads += 1 }
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        let start = makeDate(hour: 9, minute: 0)
+        _ = try await sendWatchRequest(.clockIn(start), to: phone)
+        let saved = try ClockControlValue(snapshot: clock.snapshot)
+        XCTAssertEqual(saved.action, .clockOut)
+        XCTAssertEqual(controlReloads, 1)
+        XCTAssertEqual(widgetReloads, 1)
+
+        clock.appDidBecomeActive()
+
+        XCTAssertEqual(controlReloads, 2)
+        XCTAssertEqual(widgetReloads, 2)
+        let current = service.loadSnapshot(now: start + 60)
+        XCTAssertEqual(try ClockControlValue(snapshot: current), saved)
+        XCTAssertEqual(current.clockInDate, start)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 0)
+    }
+
+    @MainActor
     func testClockControlRejectsStaleTapsAfterWatchChangesAndRelaunch() async throws {
         let context = ModelContext(Previewing.modelContainer)
         let service = makeService { entry in try context.transaction { context.insert(entry) } }

@@ -195,7 +195,7 @@ The **Time Clock** control shows **Clock In** (play symbol) when you’re stoppe
 ## Troubleshooting
 
 - **Siri doesn’t recognize a phrase.** Try the short status question at the top of this guide in Siri’s language. Check that you can find **Time Keen** in Shortcuts and run **Get Clock Status** there.
-- **The control still shows the previous action.** Give it a moment to refresh. Unlock your iPhone if prompted. Check the clock before tapping again, especially if you just used your Apple Watch.
+- **The control still shows the previous action.** After clocking in or out on your Watch, give the icons a few seconds to update. If they still look wrong, open Time Keen on your iPhone to check the clock and request a refresh. Avoid tapping again just to update the icon.
 - **The phone and Watch disagree.** A change made on a disconnected Watch may still be waiting to sync. Check the Watch before recording the same time again. The Siri commands in this guide are available on iPhone. On Apple Watch, use the clock button in Time Keen.
 - **Time Keen couldn’t save a clock-out.** The session stays open. Check the clock on your iPhone and retry with the original stop time in **When**.
 - **You recorded the wrong time.** Tap the running start time or the most recent clock-out time on the iPhone clock screen to correct it. For an older session, open the timesheet.
