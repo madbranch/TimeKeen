@@ -4,21 +4,21 @@ Time Keen helps people who work in several sessions a day meet a weekly hours ta
 
 No account or purchase is required. Apple Watch is optional. The attached walkthrough shows two independent examples on paired simulators, each starting with an empty week. The second example runs with the Watch switched off.
 
-Start either example with the clock stopped. The recording uses a fixed demonstration time, the default 40-hour weekly target and 15-minute rounding. If you already have entries, note today’s total and row count first. Compare the times displayed on your devices.
+Start either example with the clock stopped. The video uses a fixed time of 09:45, a 40-hour weekly target and 15-minute rounding. On your devices, use the times shown in the pickers. If you already have entries, note today’s total and row count first and choose times that don’t overlap existing work.
 
 ## 0:00 – Start on Apple Watch and finish on iPhone
 
 1. Open Time Keen on the iPhone and its paired, connected Apple Watch. Keep both apps open.
-2. Tap Clock In on the Watch. Confirm the proposed time by tapping Clock In beneath the wheel. If a tap is pending, wait for it to sync. Check that both clocks show the same rounded start and offer Clock Out.
-3. Tap Clock Out on the iPhone and confirm the proposed end time. Both clocks should return to Clock In. Note the recorded end time.
-4. On iPhone, tap This week. Below the daily totals, find exactly one new row for today. Tap it and compare Start with the Watch start and End with the iPhone clock-out time.
+2. Tap Clock In on the Watch. Confirm the proposed time by tapping Clock In beneath the wheel. Wait for any pending tap to sync. At 0:08 the video switches to iPhone. Both clocks should show the same start and offer Clock Out.
+3. On iPhone, tap Clock Out. Check the proposed end time, then tap Clock Out beneath the wheel. Both clocks should return to Clock In.
+4. Tap This week on iPhone. At 0:18 the video shows the daily totals and one new row below them. Tap that row and compare Start with the Watch start and End with the time confirmed on iPhone.
 
-Time Keen counts one full interval when the rounded times coincide. For example, if both taps round to 09:45, the single entry runs from 09:45 to 10:00 and adds 0:15 (0.25 hours).
+In this example, both taps round to 09:45. Time Keen counts at least one rounding interval, so the end picker proposes 10:00. The single entry runs from 09:45 to 10:00 and adds 0:15 (0.25 hours).
 
 ## 0:26 – Use iPhone alone and choose an earlier start
 
 1. On iPhone, tap Clock In and check the proposed start time.
-2. Move the start back 30 minutes (or choose an earlier time that doesn’t overlap other work) and confirm with Clock In. Check that Today and This week update while the session is running.
-3. Tap Clock Out, confirm the proposed time, then tap This week. Open the new row below the summary and confirm it uses the selected start.
+2. Move the start back 30 minutes and tap Clock In beneath the wheel. Check that Today and This week update while the session is running.
+3. Tap Clock Out and confirm the proposed time. Tap This week. At 0:48 the video shows the daily totals. Open the new row below the summary and check both times.
 
-The running clock shows elapsed minutes. Clock Out suggests a rounded end time. For example, a selected start of 09:15 and a rounded end of 09:45 leave 39 hours and 30 minutes in an otherwise empty week. The timesheet shows 0:30 under Duration and 0.50 under Decimal hours for the same work.
+In the video, the selected start of 09:15 and the rounded end of 09:45 leave 39 hours and 30 minutes in the week. The timesheet shows 0:30 under Duration and 0.50 under Decimal hours for the same work.

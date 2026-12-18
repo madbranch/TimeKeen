@@ -36,6 +36,8 @@ Run `./recordWalkthrough` from the project root on macOS 26 or later with Xcode 
 
 The script builds the current app, creates a temporary iPhone 17 and 46 mm Apple Watch Series 12 pair, and records both workflows in the [review notes](AppReview.md). The iPhone status bar shows full cellular and Wi-Fi signal, matching the App Store screenshots. This only changes the indicators. The script removes the temporary devices and replaces [TimeKeen-Walkthrough.mp4](TimeKeen-Walkthrough.mp4) after rendering.
 
+By default, the script uses the latest installed simulator runtime for each platform. To reproduce this recording, run `WALKTHROUGH_RUNTIME=27.2 ./recordWalkthrough` with iOS 27.2 and watchOS 27.2 installed. The Watch test waits for the weekly target from iPhone before tapping Clock In.
+
 Both apps use **09:45 on Wednesday, 11 September 2024** by default, so you can record at any time. Use `./recordWalkthrough --time 14:45` to choose another local time in 24-hour format. The picker suggests the nearest 15 minutes. Choose a time that rounds to 00:30 through 23:45 so the earlier start and the recorded work fit on the same day. Only debug builds on a simulator accept the clock override.
 
 - [Record.swift](Walkthrough/Record.swift) drives the apps, checks the saved entries and measures the position and timing of each highlight. If a control changes, update the corresponding UI test here.

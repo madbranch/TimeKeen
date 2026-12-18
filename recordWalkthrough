@@ -24,11 +24,13 @@ def sim(*args)
 end
 
 def runtime(platform)
+  version = ENV["WALKTHROUGH_RUNTIME"]
   available = JSON.parse(sim("list", "runtimes", "-j")).fetch("runtimes")
   match = available.select do |r|
-    r["isAvailable"] && r["identifier"].match?(/\.#{platform}-[\d-]+$/)
+    r["isAvailable"] && r["identifier"].match?(/\.#{platform}-[\d-]+$/) &&
+      (!version || r["version"] == version)
   end.max_by { |r| r["version"].split(".").map(&:to_i) }
-  abort "Install a #{platform} simulator runtime." unless match
+  abort "No available simulator runtime for #{[platform, version].compact.join(' ')}." unless match
   match.fetch("identifier")
 end
 

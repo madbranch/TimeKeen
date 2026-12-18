@@ -89,25 +89,25 @@ final class Record: XCTestCase {
             }
             minutes.adjust(toPickerWheelValue: String(format: "%02d", earlier % 60))
             sleep(2)
-            try tap(confirm, 35.6...37.74, radius: 36)
+            try tap(confirm, 35.6...37.4, radius: 36)
             sleep(1)
             let total = app.descendants(matching: .any)["TodayTotal"]
-            try cue(38.4...39.9, total.frame.insetBy(dx: -16, dy: -10), radius: 26)
+            try cue(39...40.25, total.frame.insetBy(dx: -16, dy: -10), radius: 26)
             sleep(2)
             try finish(solo: true)
         }
 
         private func finish(solo: Bool) throws {
             let start = try clock(app.buttons["EditStartButton"])
-            try tap(app.buttons["ClockOutButton"], solo ? 40...41.15 : 10...11.14, radius: 36)
+            try tap(app.buttons["ClockOutButton"], solo ? 40.35...41.5 : 10...11.14, radius: 36)
             sleep(2)
-            try tap(app.buttons["ConfirmClockButton"], solo ? 41.8...43.1 : 11.7...12.9, radius: 36)
+            try tap(app.buttons["ConfirmClockButton"], solo ? 42.15...43.35 : 11.7...12.9, radius: 36)
             sleep(2)
             let end = app.buttons["EditEndButton"]
             let endTime = try clock(end)
-            if !solo { try cue(13.45...14.5, end.frame.insetBy(dx: -12, dy: 0)) }
+            if !solo { try cue(14.35...15.35, end.frame.insetBy(dx: -12, dy: 0)) }
             sleep(2)
-            try tap(app.buttons["OnTheClockViewButton"], solo ? 43.7...45.86 : 14.6...16.1)
+            try tap(app.buttons["OnTheClockViewButton"], solo ? 44.95...46.45 : 15.45...16.9)
             sleep(2)
             let entries = app.buttons.matching(identifier: "TimeEntryLink")
             XCTAssertEqual(entries.count, 1)
@@ -122,15 +122,15 @@ final class Record: XCTestCase {
             let row = CGRect(
                 x: entry.frame.minX + 8, y: day.frame.midY - 20,
                 width: entry.frame.width - 16, height: 40)
-            try cue(solo ? 46.8...49.05 : 16.8...18.9, row, radius: 13)
+            try cue(solo ? 47.2...49.05 : 17.6...19.4, row, radius: 13)
             sleep(2)
-            try tap(entry, solo ? 49.12...51 : 19...21)
+            try tap(entry, solo ? 49.12...51 : 19.5...21.45)
             sleep(2)
             let details = app.staticTexts["Duration"].frame.union(app.staticTexts["End"].frame)
             // SwiftUI exposes each LabeledContent value with its label.
             XCTAssertTrue(app.staticTexts["Duration, " + duration].exists)
             try cue(
-                solo ? 51.9...55 : 21.95...25.9,
+                solo ? 51.9...55 : 22.25...25.9,
                 CGRect(
                     x: row.minX - 12, y: details.minY - 20, width: row.width + 24,
                     height: details.height + 40), radius: 29, clock: endTime)

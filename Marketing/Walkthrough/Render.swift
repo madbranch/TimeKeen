@@ -59,6 +59,15 @@ final class Footage {
         let first = cues.first!
         if time <= first.anchor { return first.source + time - first.anchor }
         for (a, b) in zip(cues, cues.dropFirst()) where time <= b.anchor {
+            // The Watch waits two seconds with the picker open and again after
+            // sync. Keep the highlight within that settled part of the footage.
+            if self === watch && a.tap {
+                let settled = b.source - min(1.2, b.anchor - b.from)
+                if time < b.from {
+                    return a.source + (settled - a.source) * (time - a.anchor) / (b.from - a.anchor)
+                }
+                return settled + (b.source - settled) * (time - b.from) / (b.anchor - b.from)
+            }
             return a.source + (b.source - a.source) * (time - a.anchor) / (b.anchor - a.anchor)
         }
         let last = cues.last!
