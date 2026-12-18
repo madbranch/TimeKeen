@@ -83,7 +83,7 @@ The phases below are a proposed order for the redesign. Each checkbox describes 
 
 - [x] Update the [website](docs/index.html), [store copy](Marketing/AppStore.md) and [screenshots](screenshots/) to show an interrupted workday, weekly progress and timesheet preparation. Include Watch screenshots of the clock and the Modular complication. [Refresh the screenshots](Marketing/README.md) with `./takeSnapshots`.
 - [x] Record a short [walkthrough](Marketing/TimeKeen-Walkthrough.mp4) and write reproducible [review notes](Marketing/AppReview.md) for Guideline 4.3. Demonstrate starting a session on the Watch, finishing it on the iPhone and finding one matching timesheet entry. Include the phone-only workflow. Keep captions next to the highlighted controls. [Refresh the video](Marketing/README.md#refresh-the-app-review-walkthrough) with `./recordWalkthrough`. The iPhone shows full signal and both devices default to 09:45. Use `--time HH:MM` to change the time.
-- [ ] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries.
+- [x] Verify the release build through TestFlight on iPhone and Apple Watch, including an upgrade with existing time entries. Two beta testers reported no issues. Existing entries survived the upgrade.
 - [ ] Resubmit the existing app and record the review outcome here.
 
 ### 7. Extend Siri to Apple Watch and simplify timesheet preparation
