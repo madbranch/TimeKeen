@@ -451,6 +451,47 @@ final class TimeKeenTests: XCTestCase {
     }
 
     @MainActor
+    func testClockControlReloadsOnlyTheFinalRevisionOfAnOfflineWatchSession() async throws {
+        let context = ModelContext(Previewing.modelContainer)
+        let service = makeService { entry in try context.transaction { context.insert(entry) } }
+        let start = makeDate(hour: 9, minute: 0)
+        let end = start + 3600
+        var reloads: [ClockControlValue?] = []
+        let clock = TimeClockManager(service: service) {
+            reloads.append(try? ClockControlValue(snapshot: service.loadSnapshot(now: end)))
+        }
+        let phone = PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
+        let before = try ClockControlValue(snapshot: clock.snapshot)
+        var receipts: [WatchClockReceipt?] = []
+        clock.didChange = { receipts.append(phone.update().receipt) }
+        defer { clock.didChange = nil }
+        var watch = WatchClockMirror(userDefaults: userDefaults)
+        watch.apply(phone.update())
+        XCTAssertTrue(watch.enqueue(.clockIn(start, confirmedAt: start)))
+        XCTAssertTrue(watch.enqueue(.clockOut(end, confirmedAt: end)))
+        let batch = watch.queue
+        await Task.detached {
+            phone.session(.default, didReceiveApplicationContext: batch.message)
+        }.value
+
+        let after = try ClockControlValue(snapshot: clock.snapshot)
+        XCTAssertEqual(after.action, .clockIn)
+        XCTAssertNotEqual(before.revision, after.revision)
+        XCTAssertEqual(reloads, [after])
+        let receipt = try XCTUnwrap(phone.update().receipt)
+        XCTAssertEqual(receipt.count, 2)
+        XCTAssertEqual(receipts, [receipt])
+        _ = try await sendWatchRequest(.status, to: phone, queue: batch)
+        XCTAssertEqual(receipts, [receipt, receipt])
+        XCTAssertThrowsError(try clock.performControl(before, at: end + 60)) {
+            XCTAssertEqual($0 as? TimeClockActionError, .staleControl)
+        }
+        XCTAssertEqual(reloads, [after])
+        XCTAssertTrue(clock.snapshot.canClockIn)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TimeEntry>()), 1)
+    }
+
+    @MainActor
     func testClockControlRejectsStaleTapsAfterWatchChangesAndRelaunch() async throws {
         let context = ModelContext(Previewing.modelContainer)
         let service = makeService { entry in try context.transaction { context.insert(entry) } }
@@ -679,8 +720,13 @@ final class TimeKeenTests: XCTestCase {
     func testWatchKeepsUnsavedStopAndRetriesOnlyThePendingTap() async throws {
         let container = try openStore(makeStoreURL())
         let context = container.mainContext
+        var controlActions: [WorkAction?] = []
         func phone(_ service: TimeClockActionService) -> PhoneWatchConnectivityManager {
-            PhoneWatchConnectivityManager(clock: TimeClockManager(service: service), context: context, userDefaults: userDefaults)
+            let clock = TimeClockManager(service: service) {
+                let snapshot = service.loadSnapshot(now: .now)
+                controlActions.append(try? ClockControlValue(snapshot: snapshot).action)
+            }
+            return PhoneWatchConnectivityManager(clock: clock, context: context, userDefaults: userDefaults)
         }
         let start = makeDate(hour: 9, minute: 2)
         let end = makeDate(hour: 10, minute: 9)
@@ -688,6 +734,7 @@ final class TimeKeenTests: XCTestCase {
         XCTAssertTrue(watch.enqueue(.clockIn(start)))
         XCTAssertTrue(watch.enqueue(.clockOut(end)))
         let failure = try await sendWatchRequest(.status, to: phone(makeService()), queue: watch.queue)
+        XCTAssertEqual(controlActions, [.clockOut])
         watch.apply(failure.update)
         watch = WatchClockMirror(userDefaults: userDefaults)
         XCTAssertEqual(watch.syncError, TimeClockActionError.persistenceUnavailable.localizedDescription)
@@ -699,6 +746,7 @@ final class TimeKeenTests: XCTestCase {
             try context.transaction { context.insert(entry) }
         }
         let success = try await sendWatchRequest(.status, to: phone(service), queue: watch.queue)
+        XCTAssertEqual(controlActions, [.clockOut, .clockIn])
         watch.apply(success.update)
         XCTAssertTrue(watch.queue.actions.isEmpty)
         XCTAssertNil(watch.syncError)

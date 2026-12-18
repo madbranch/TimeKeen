@@ -192,6 +192,8 @@ The **Time Clock** control shows **Clock In** (play symbol) when you’re stoppe
 - **[Lock Screen](https://support.apple.com/guide/iphone/create-a-custom-lock-screen-iph4d0e6c351/27/ios/27)** — Touch and hold the Lock Screen, choose **Customize → Lock Screen**, and remove one of the bottom controls. Tap **+**, select **Time Clock** under **Time Keen**, then tap **Done**.
 - **[Action button](https://support.apple.com/guide/iphone/iphe89d61d66/ios)** — On a supported iPhone, open **Settings → Action Button**, swipe to **Controls**, and tap the picker below it. Choose **Time Keen → Time Clock**. Press and hold the Action button to use it.
 
+If your iPhone is locked, be ready to authenticate when using the Lock Screen or Action button. If your Watch has just synced, Time Keen rejects a tap on an outdated control, even if the icon looks the same. Check the clock on your iPhone before trying again.
+
 ## Troubleshooting
 
 - **Siri doesn’t recognize a phrase.** Try the short status question at the top of this guide in Siri’s language. Check that you can find **Time Keen** in Shortcuts and run **Get Clock Status** there.

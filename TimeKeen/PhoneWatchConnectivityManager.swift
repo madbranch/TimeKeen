@@ -11,7 +11,6 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     private let settings: UserDefaults
     private let dateProvider: DateProvider
     private var receipt: WatchClockReceipt?
-    private var isReplaying = false
 
     init(clock: TimeClockManager, context: ModelContext, userDefaults: UserDefaults = .standard,
          settings: UserDefaults = SharedData.userDefaults ?? .standard, dateProvider: DateProvider = RealDateProvider()) {
@@ -75,7 +74,6 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     }
 
     private func publish() {
-        guard !isReplaying else { return }
         let session = WCSession.default
         guard session.delegate === self, session.activationState == .activated,
               session.isPaired, session.isWatchAppInstalled else { return }
@@ -133,13 +131,12 @@ final class PhoneWatchConnectivityManager: NSObject, WCSessionDelegate {
     // Live delivery on reconnect can race the background context. Record each
     // successful tap, including a start whose matching stop couldn't be saved.
     private func replay(_ queue: WatchClockQueue) {
-        isReplaying = true
         clock.refresh(at: dateProvider.now)
-        receipt = process(queue)
-        isReplaying = false
-        userDefaults.set(try? JSONEncoder().encode(receipt), forKey: "WatchClockReceipt")
-        clock.refresh(at: dateProvider.now)
-        publish()
+        clock.replayWatchActions {
+            receipt = process(queue)
+            userDefaults.set(try? JSONEncoder().encode(receipt), forKey: "WatchClockReceipt")
+            clock.refresh(at: dateProvider.now)
+        }
     }
 
     private func process(_ queue: WatchClockQueue) -> WatchClockReceipt {

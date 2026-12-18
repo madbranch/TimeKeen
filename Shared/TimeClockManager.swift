@@ -9,6 +9,7 @@ import WidgetKit
 final class TimeClockManager {
     private let service: TimeClockActionService
     private let reloadControl: () -> Void
+    @ObservationIgnored private var isReplayingWatchActions = false
     private var lastTap: ContinuousClock.Instant?
     @ObservationIgnored var didChange: (() -> Void)?
     private(set) var snapshot: TimeClockSnapshot
@@ -84,8 +85,19 @@ final class TimeClockManager {
     // Watch requests and shortcuts specify an action, independent of local button taps.
     func perform(_ action: WorkAction, at date: Date, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
         let result = apply(action, at: date, confirmedAt: confirmedAt)
-        if case .success = result { reloadControl() }
+        if case .success = result, !isReplayingWatchActions { reloadControl() }
         return result
+    }
+
+    // A queued start and stop can leave the same icon but invalidate its tap.
+    // Publish the receipt even on retries, and reload only for saved changes.
+    func replayWatchActions(_ replay: () -> Void) {
+        let previous = snapshot.revision
+        isReplayingWatchActions = true
+        replay()
+        isReplayingWatchActions = false
+        if snapshot.revision != previous { reloadControl() }
+        didChange?()
     }
 
     private func apply(_ action: WorkAction, at date: Date, confirmedAt: Date? = nil) -> Result<TimeClockMutationResult, TimeClockActionError> {
@@ -96,7 +108,7 @@ final class TimeClockManager {
         switch result {
         case .success(let mutation):
             snapshot = mutation.snapshot
-            didChange?()
+            if !isReplayingWatchActions { didChange?() }
         case .failure:
             refresh(at: confirmedAt ?? date)
         }
